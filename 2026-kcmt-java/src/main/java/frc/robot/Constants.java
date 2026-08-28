@@ -16,10 +16,6 @@ import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.util.Units;
 
 public final class Constants {
-  public static final class OperatorConstants {
-    public static final int kDriverControllerPort = 0;
-    public static final int kCopilotControllerPort = 1;
-  }
   
   public static class CanConstants {
     public static final int kPigeonId = 0;
