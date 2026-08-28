@@ -4,17 +4,23 @@
 
 package frc.robot;
 
+import static java.lang.Math.PI;
+
+import java.util.List;
+
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.util.Units;
-import java.util.List;
-
-import static java.lang.Math.PI;
 
 public final class Constants {
+  public static final class OperatorConstants {
+    public static final int kDriverControllerPort = 0;
+    public static final int kCopilotControllerPort = 1;
+  }
+  
   public static class CanConstants {
     public static final int kPigeonId = 0;
     public static final int kRightHopperMotor = 1;
@@ -104,7 +110,11 @@ public final class Constants {
     public static final double kIntakeSpeed = -0.9;
   }
 
-  public static class FieldConstants {}
+  public static class FieldConstants {
+    //To be translated
+  }
 
-  public static class AutoConstants {}
+  public static class AutoConstants {
+    //To be translated 
+  }
 }
