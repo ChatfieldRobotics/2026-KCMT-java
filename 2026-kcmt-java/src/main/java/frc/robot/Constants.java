@@ -29,6 +29,10 @@ public final class Constants {
     REPLAY
   }
   
+  public static Mode currentMode = Mode.SIM;
+
+  
+  
   public static class CanConstants {
     public static final int kPigeonId = 0;
     public static final int kRightHopperMotor = 1;
