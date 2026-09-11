@@ -6,7 +6,6 @@ import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Constants.VisionConstants;
-import frc.robot.Constants.AutoConstants;
 import java.util.List;
 import java.util.Optional;
 import org.photonvision.EstimatedRobotPose;
@@ -39,5 +38,26 @@ public class VisionSubsystem extends SubsystemBase {
                 VisionConstants.kRobotToCamera);
     }
 
+    @Override
+    public void periodic() {
+        List<PhotonPipelineResult> cameraResults = photonCamera.getAllUnreadResults();
+
+        if (cameraResults.isEmpty()) {
+            return;
+        }
+
+        for (PhotonPipelineResult result : cameraResults) {
+            if (!result.hasTargets()) continue;
+        
+            Optional<Pose3d> potentialTagPose =
+                aprilTagFieldLayout.getTagPose(result.getBestTarget().getFiducialId());
+
+            if (potentialTagPose.isPresent()) {
+                bestAprilTagPose = potentialTagPose.get().toPose2d();
+            }
+
+            robotPose = poseEstimator.update(result);
+        }
+    }
 
 }
