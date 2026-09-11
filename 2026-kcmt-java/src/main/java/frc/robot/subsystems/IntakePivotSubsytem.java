@@ -30,13 +30,22 @@ public class IntakePivotSubsytem extends SubsystemBase {
     private boolean intakePivotToggle = false;
     private boolean rollerToggle = false;
 
+    public void applyMotorConfigs() {
+
+    }
+
     public void toggleintakePivot() {
         intakePivotToggle = !intakePivotToggle;
 
         if (intakePivotToggle) {
             targetIntakePivotPosition = intakePivotConstants.kExtendedPosition;
         }
+        else {
+            targetIntakePivotPosition = intakePivotConstants.kRetractedPosition;
+        }
         
+        //intakePivotMotor.setControl(targetIntakePivotPosition);
+
     }
 
 
