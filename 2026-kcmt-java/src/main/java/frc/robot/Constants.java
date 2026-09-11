@@ -35,8 +35,7 @@ public final class Constants {
   
   public static class CanConstants {
     public static final int kPigeonId = 0;
-    public static final int kRightHopperMotor = 1;
-    public static final int kLeftHopperMotor = 3;
+    public static final int kIntakePivotMotor = 1;
     public static final int kUpperRollerMotor = 5;
     public static final int kLowerRollerMotor = 7;
     public static final int kConveyorMotor = 9;
@@ -116,7 +115,7 @@ public final class Constants {
             new Rotation3d(0.0, Units.degreesToRadians(20.0), 0.0)); // Fixed unit conversion & pitch rotation axis
   }
 
-  public static class HopperConstants {
+  public static class intakePivotConstants {
     public static final double kExtendedPosition = 15.5;
     public static final double kRetractedPosition = 0.0;
     public static final double kIntakeSpeed = -0.9;
