@@ -14,17 +14,28 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.util.Units;
+//import edu.wpi.first.wpilibj.RobotBase;
 
 public final class Constants {
-  public static final class OperatorConstants {
-    public static final int kDriverControllerPort = 0;
-    public static final int kCopilotControllerPort = 1;
+  
+  public static enum Mode {
+    /** Running on a real robot. */
+    REAL,
+
+    /** Running a physics simulator. */
+    SIM,
+
+    /** Replaying from a log file. */
+    REPLAY
   }
+  
+  public static Mode currentMode = Mode.SIM;
+
+  
   
   public static class CanConstants {
     public static final int kPigeonId = 0;
-    public static final int kRightHopperMotor = 1;
-    public static final int kLeftHopperMotor = 3;
+    public static final int kIntakePivotMotor = 1;
     public static final int kUpperRollerMotor = 5;
     public static final int kLowerRollerMotor = 7;
     public static final int kConveyorMotor = 9;
@@ -104,7 +115,7 @@ public final class Constants {
             new Rotation3d(0.0, Units.degreesToRadians(20.0), 0.0)); // Fixed unit conversion & pitch rotation axis
   }
 
-  public static class HopperConstants {
+  public static class intakePivotConstants {
     public static final double kExtendedPosition = 15.5;
     public static final double kRetractedPosition = 0.0;
     public static final double kIntakeSpeed = -0.9;
