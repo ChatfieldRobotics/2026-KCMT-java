@@ -12,7 +12,7 @@ import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.controls.MotionMagicVoltage;
 import com.ctre.phoenix6.controls.Follower;
 
-import frc.robot.Configs.HopperConfigs;
+import frc.robot.Configs.IntakePivotConfigs;
 import frc.robot.Constants.intakePivotConstants;
 import frc.robot.Constants.CanConstants;
 import edu.wpi.first.util.datalog.BooleanLogEntry;
@@ -26,15 +26,15 @@ public class IntakePivotSubsytem extends SubsystemBase {
     //private final TalonFXS intakePivot = new TalonFXS(CanConstants.kIntakePivot);
     private final TalonFX intakePivotMotor = new TalonFX(CanConstants.kIntakePivotMotor);
 
-    private double targetHopperPosition = 0.0;
-    private boolean hopperToggle = false;
+    private double targetIntakePivotPosition = 0.0;
+    private boolean intakePivotToggle = false;
     private boolean rollerToggle = false;
 
-    public void toggleHopper() {
-        hopperToggle = !hopperToggle;
+    public void toggleintakePivot() {
+        intakePivotToggle = !intakePivotToggle;
 
-        if (hopperToggle) {
-            targetHopperPosition = intakePivotConstants.kExtendedPosition;
+        if (intakePivotToggle) {
+            targetIntakePivotPosition = intakePivotConstants.kExtendedPosition;
         }
         
     }

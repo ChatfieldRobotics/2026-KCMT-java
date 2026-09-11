@@ -56,11 +56,11 @@ public final class Configs {
             }
     
     }
-    public static final class HopperConfigs {
-        public static final TalonFXSConfiguration hopperMotorConfig = new TalonFXSConfiguration();
-        public static final Slot0Configs hopperSlot0 = hopperMotorConfig.Slot0;
-        public static final MotionMagicConfigs motionMagicConfigs = hopperMotorConfig.MotionMagic;
-        public static final CurrentLimitsConfigs limitConfigs = hopperMotorConfig.CurrentLimits;
+    public static final class IntakePivotConfigs {
+        public static final TalonFXSConfiguration intakePivotMotorConfig = new TalonFXSConfiguration();
+        public static final Slot0Configs intakePivotSlot0 = intakePivotMotorConfig.Slot0;
+        public static final MotionMagicConfigs motionMagicConfigs = intakePivotMotorConfig.MotionMagic;
+        public static final CurrentLimitsConfigs limitConfigs = intakePivotMotorConfig.CurrentLimits;
         public static final TalonFXConfiguration intakeMotorConfig = new TalonFXConfiguration();
         public static final Slot0Configs intakeSlot0 = intakeMotorConfig.Slot0;
         public static final CurrentLimitsConfigs intakeCurrentLimits = intakeMotorConfig.CurrentLimits;
@@ -68,11 +68,11 @@ public final class Configs {
 
 
         static {
-            hopperMotorConfig.Commutation.MotorArrangement = MotorArrangementValue.Minion_JST;
+            intakePivotMotorConfig.Commutation.MotorArrangement = MotorArrangementValue.Minion_JST;
 
-            hopperSlot0.kP = 0.65;
-            hopperSlot0.kI = 0.15;
-            hopperSlot0.kD = 0.0;
+            intakePivotSlot0.kP = 0.65;
+            intakePivotSlot0.kI = 0.15;
+            intakePivotSlot0.kD = 0.0;
 
             motionMagicConfigs.MotionMagicCruiseVelocity = 1600;
             motionMagicConfigs.MotionMagicAcceleration = 2400;
