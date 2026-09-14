@@ -57,6 +57,7 @@ public final class Configs {
     
     }
     public static final class IntakePivotConfigs {
+        //Update this for IntakePivotSubsystem
         public static final TalonFXSConfiguration intakePivotMotorConfig = new TalonFXSConfiguration();
         public static final Slot0Configs intakePivotSlot0 = intakePivotMotorConfig.Slot0;
         public static final MotionMagicConfigs motionMagicConfigs = intakePivotMotorConfig.MotionMagic;

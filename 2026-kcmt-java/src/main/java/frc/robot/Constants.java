@@ -40,8 +40,8 @@ public final class Constants {
     public static final int kLowerRollerMotor = 7;
     public static final int kConveyorMotor = 9;
     public static final int kTriggerMotor = 10;
-    public static final int kRightIntakeMotor = 11;
-    public static final int kLeftIntakeMotor = 12;
+    public static final int kRightIntakeRoller = 11;
+    public static final int kLeftIntakeRoller = 12;
   }
 
   public static class ShooterConstants {
