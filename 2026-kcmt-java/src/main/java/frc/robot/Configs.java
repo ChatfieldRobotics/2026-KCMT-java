@@ -97,5 +97,17 @@ public final class Configs {
         }
     
     }
+    public static final class ShooterConfigs {
+        public static final TalonFXConfiguration rollerConfig = new TalonFXConfiguration();
+        public static final Slot0Configs intakeSlot0 = rollerConfig.Slot0;
+
+        static {
+            intakeSlot0.kS = 0.18;
+            intakeSlot0.kV = 0.121;
+            intakeSlot0.kP = 0.05;
+            intakeSlot0.kI = 0.01;
+            intakeSlot0.kD = 0.002;
+        }
+    }
 }
 
