@@ -34,30 +34,29 @@ public class ShooterSubsystem extends SubsystemBase {
         this.upperRollerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
 
     }
+    @Override
     public void periodic() {
 
     }
 
-    public double getShooterRpsFromDist() {
-        
+    public double getShooterRpsFromDist(double dist) {
+        return 8.5 * Math.pow(dist, 2) - 40.35 * dist + 80.975;
     }
 
-    @State
     public boolean startConveyor() {
     this.conveyorMotor.setControl(new VelocityVoltage(-20));
     return true;
     }
 
-    @State
     public boolean initConveyor() {
     this.upperRollerMotor.setControl(
         new VelocityVoltage(
-            this.getShooterRpsFromDist(this.robotDrive.getHubDist)
+            this.getShooterRpsFromDist(this.robotDrive.getHubDist())
             )
         );
     this.lowerRollerMotor.setControl(
         new VelocityVoltage(
-            -this.getShooterRpsFromDist(this.robotDrive.getHubDist)
+            -this.getShooterRpsFromDist(this.robotDrive.getHubDist())
             )
         );
 
@@ -66,8 +65,58 @@ public class ShooterSubsystem extends SubsystemBase {
     return true;
     }
 
-    
+    public boolean ensureVelocity() {
+        double targetRps = this.getShooterRpsFromDist(this.robotDrive.getHubDist());
 
+        return Math.abs(this.upperRollerMotor.getVelocity().getValueAsDouble() - targetRps)
+                < ShooterConstants.kMinimumAcceptableClosedLoopError
+            && Math.abs(this.lowerRollerMotor.getVelocity().getValueAsDouble() - targetRps)
+                < ShooterConstants.kMinimumAcceptableClosedLoopError;
+    }
+
+    public boolean advanceBalls() {
+        this.triggerMotor.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
+
+        this.conveyorMotor.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
+
+        return true;
+    }
+
+    public boolean shoot() {
+        double targetRps = this.getShooterRpsFromDist(this.robotDrive.getHubDist());
+
+        this.upperRollerMotor.setControl(new VelocityVoltage(targetRps));
+        this.lowerRollerMotor.setControl(new VelocityVoltage(-targetRps));
+
+        if (!(Math.abs(this.upperRollerMotor.getVelocity().getValueAsDouble() - targetRps)
+                < ShooterConstants.kMinimumAcceptableClosedLoopError
+            && Math.abs(this.lowerRollerMotor.getVelocity().getValueAsDouble() + targetRps)
+                < ShooterConstants.kMinimumAcceptableClosedLoopError)) {
+                    return false;
+                }
+        this.setIntakeRollerSpeed();
+
+        return false;
+
+    }
+
+    public void setIntakeRollerSpeed() {
+        this.triggerMotor.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
+        this.conveyorMotor.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
+    }
+
+    public void outTake() {
+        this.conveyorMotor.setControl(new VelocityVoltage((-ShooterConstants.kConveyorMotorRps)));
+    }
+
+    public boolean disableShooter() {
+        this.upperRollerMotor.stopMotor();
+        this.lowerRollerMotor.stopMotor();
+        this.conveyorMotor.stopMotor();
+        this.triggerMotor.stopMotor();
+        this.clearQueue();
+        return true;
+    }
 }
 
 
