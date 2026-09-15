@@ -36,7 +36,7 @@ public class ShooterSubsystem extends SubsystemBase {
     }
     @Override
     public void periodic() {
-
+        super.periodic();
     }
 
     public double getShooterRpsFromDist(double dist) {
