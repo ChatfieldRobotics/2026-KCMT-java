@@ -59,6 +59,10 @@ public class ShooterSubsystem extends SubsystemBase {
         conveyorMotor.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
     }
 
+    public void outTake() {
+        conveyorMotor.setControl(new VelocityVoltage(-ShooterConstants.kConveyorMotorRps));
+    }
+
     public void stopAll() {
         upperRollerMotor.stopMotor();
         lowerRollerMotor.stopMotor();
@@ -75,14 +79,13 @@ public class ShooterSubsystem extends SubsystemBase {
         }, this);
     }
 
-    public Command Shoot() {
-        return Commands.run(() -> {
+    public Command initShooter() {
+        return Commands.runOnce(() -> {
             double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
-            upperRollerMotor.setControl(new VelocityVoltage(targetRps));
-            lowerRollerMotor.setControl(new VelocityVoltage(-targetRps));
+            upperRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(targetRps)));
+            lowerRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(-targetRps)));
+        }, this).andThen(Commands.waitSeconds(1.0));
 
-            // if blah blah blah idk
-        }, this);
     }
 
     public Command advanceBalls() {
@@ -92,13 +95,24 @@ public class ShooterSubsystem extends SubsystemBase {
         }, this);
     }
 
-    public Command initShooter() {
-        return Commands.runOnce(() -> {
-            upperRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(robotDrive.getHubDist())));
-            lowerRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(robotDrive.getHubDist())));
-            
-        }, this);
 
+    public Command Shoot() {
+        return Commands.run(() -> {
+            double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
+            upperRollerMotor.setControl(new VelocityVoltage(targetRps));
+            lowerRollerMotor.setControl(new VelocityVoltage(-targetRps));
+
+            if (ensureVelocity()) {
+                setIntakeRollerSpeed();
+            }
+        }, this);
+    }
+
+    public Command outTaking() {
+        return Commands.runEnd(
+            this::outTake,
+            () -> conveyorMotor.stopMotor(), this
+        );
     }
     
     public Command disableShooter() {
