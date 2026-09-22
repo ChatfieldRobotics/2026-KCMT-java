@@ -11,7 +11,7 @@ import frc.robot.Configs.ShooterConfigs;
 import frc.robot.Constants.CanConstants;
 import frc.robot.Constants.ShooterConstants;
 
-import frc.robot.subsystems.drive.SwerveDriveSubsystem;
+import frc.robot.subsystems.drive.Drive;
 
 public class ShooterSubsystem extends SubsystemBase {
     private final TalonFX upperRollerMotor = new TalonFX(CanConstants.kUpperRollerMotor);
@@ -19,9 +19,9 @@ public class ShooterSubsystem extends SubsystemBase {
     private final TalonFX triggerMotor = new TalonFX(CanConstants.kTriggerMotor);
     private final TalonFX conveyorMotor = new TalonFX(CanConstants.kConveyorMotor);
 
-    public ShooterSubsystem(SwerveDriveSubsystem robotDrive) {
+    public ShooterSubsystem(Drive robotDrive) {
 
-        this.robotDrive = robotDrive;
+        this.Drive = robotDrive;
 
         upperRollerMotor.setNeutralMode(NeutralModeValue.Coast);
         lowerRollerMotor.setNeutralMode(NeutralModeValue.Coast);

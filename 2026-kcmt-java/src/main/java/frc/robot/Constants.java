@@ -14,7 +14,7 @@ import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.util.Units;
-//import edu.wpi.first.wpilibj.RobotBase;
+import edu.wpi.first.wpilibj.RobotBase;
 
 public final class Constants {
   
@@ -29,7 +29,7 @@ public final class Constants {
     REPLAY
   }
   
-  public static Mode currentMode = Mode.SIM;
+  public static Mode currentMode = RobotBase.isReal() ? Mode.REAL : Mode.SIM;
 
   
   
