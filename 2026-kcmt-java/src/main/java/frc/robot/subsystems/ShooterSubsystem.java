@@ -18,22 +18,23 @@ public class ShooterSubsystem extends SubsystemBase {
     private final TalonFX lowerRollerMotor = new TalonFX(CanConstants.kLowerRollerMotor); // Idk Evan said that we don't have an upper or lower motort
     private final TalonFX triggerMotor = new TalonFX(CanConstants.kTriggerMotor);
     private final TalonFX conveyorMotor = new TalonFX(CanConstants.kConveyorMotor);
+//    private final Drive robotDrive;
 
-    public ShooterSubsystem(Drive robotDrive) {
+    // public ShooterSubsystem(Drive Drive) {
 
-        this.Drive = robotDrive;
+    //     this.robotDrive = robotDrive;
 
-        upperRollerMotor.setNeutralMode(NeutralModeValue.Coast);
-        lowerRollerMotor.setNeutralMode(NeutralModeValue.Coast);
-        conveyorMotor.setNeutralMode(NeutralModeValue.Coast);
-        triggerMotor.setNeutralMode(NeutralModeValue.Brake);
+    //     upperRollerMotor.setNeutralMode(NeutralModeValue.Coast);
+    //     lowerRollerMotor.setNeutralMode(NeutralModeValue.Coast);
+    //     conveyorMotor.setNeutralMode(NeutralModeValue.Coast);
+    //     triggerMotor.setNeutralMode(NeutralModeValue.Brake);
 
-        upperRollerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
-        lowerRollerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
-        conveyorMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
-        triggerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
+    //     upperRollerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
+    //     lowerRollerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
+    //     conveyorMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
+    //     triggerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
 
-    }
+    // }
     @Override
     public void periodic() {
         
@@ -44,15 +45,15 @@ public class ShooterSubsystem extends SubsystemBase {
 
     }
 
-    public boolean ensureVelocity() {
-        double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
+    // public boolean ensureVelocity() {
+    //     double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
 
-        return Math.abs(upperRollerMotor.getVelocity().getValueAsDouble() - targetRps)
-                < ShooterConstants.kMinimumAcceptableClosedLoopError
-                && Math.abs(lowerRollerMotor.getVelocity().getValueAsDouble() - targetRps)
-                < ShooterConstants.kMinimumAcceptableClosedLoopError;
+    //     return Math.abs(upperRollerMotor.getVelocity().getValueAsDouble() - targetRps)
+    //             < ShooterConstants.kMinimumAcceptableClosedLoopError
+    //             && Math.abs(lowerRollerMotor.getVelocity().getValueAsDouble() - targetRps)
+    //             < ShooterConstants.kMinimumAcceptableClosedLoopError;
 
-    }
+    // }
 
     public void setIntakeRollerSpeed() {
         triggerMotor.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
@@ -79,14 +80,14 @@ public class ShooterSubsystem extends SubsystemBase {
         }, this);
     }
 
-    public Command initShooter() {
-        return Commands.runOnce(() -> {
-            double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
-            upperRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(targetRps)));
-            lowerRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(-targetRps)));
-        }, this).andThen(Commands.waitSeconds(1.0));
+    // public Command initShooter() {
+    //     return Commands.runOnce(() -> {
+    //         double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
+    //         upperRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(targetRps)));
+    //         lowerRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(-targetRps)));
+    //     }, this).andThen(Commands.waitSeconds(1.0));
 
-    }
+    // }
 
     public Command advanceBalls() {
         return Commands.runOnce(() -> {
@@ -96,17 +97,17 @@ public class ShooterSubsystem extends SubsystemBase {
     }
 
 
-    public Command Shoot() {
-        return Commands.run(() -> {
-            double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
-            upperRollerMotor.setControl(new VelocityVoltage(targetRps));
-            lowerRollerMotor.setControl(new VelocityVoltage(-targetRps));
+    // public Command Shoot() {
+    //     return Commands.run(() -> {
+    //         double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
+    //         upperRollerMotor.setControl(new VelocityVoltage(targetRps));
+    //         lowerRollerMotor.setControl(new VelocityVoltage(-targetRps));
 
-            if (ensureVelocity()) {
-                setIntakeRollerSpeed();
-            }
-        }, this);
-    }
+    //         if (ensureVelocity()) {
+    //             setIntakeRollerSpeed();
+    //         }
+    //     }, this);
+    // }
 
     public Command outTaking() {
         return Commands.runEnd(
