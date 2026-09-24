@@ -16,7 +16,7 @@ import frc.robot.Constants.intakePivotConstants;
 public class IntakePivotSubsystem extends SubsystemBase {
 
 private final TalonFX intakePivot =
-    new TalonFX(CanConstants.kIntakePivotMotor);
+    new TalonFX(CanConstants.kIntakePivotKraken);
 
 private final TalonFX rightIntakeRoller =
     new TalonFX(CanConstants.kRightIntakeRoller);
@@ -46,7 +46,7 @@ private void applyMotorConfigs() {
     leftIntakeRoller.setNeutralMode(NeutralModeValue.Coast);
     rightIntakeRoller.setNeutralMode(NeutralModeValue.Coast);
 
-    intakePivot.getConfigurator().apply(IntakePivotConfigs.intakeMotorConfig);
+    intakePivot.getConfigurator().apply(IntakePivotConfigs.intakePivotMotorConfig);
     //To be writen roller x60s config
     //rightIntakeRoller.getConfigurator().apply(IntakePivotConfigs.);
     //leftIntakeRoller.getConfigurator().apply(IntakePivotConfigs.);

@@ -14,10 +14,10 @@ import frc.robot.Constants.ShooterConstants;
 import frc.robot.subsystems.drive.Drive;
 
 public class ShooterSubsystem extends SubsystemBase {
-    private final TalonFX upperRollerMotor = new TalonFX(CanConstants.kUpperRollerMotor);
-    private final TalonFX lowerRollerMotor = new TalonFX(CanConstants.kLowerRollerMotor); // Idk Evan said that we don't have an upper or lower motort
-    private final TalonFX triggerMotor = new TalonFX(CanConstants.kTriggerMotor);
-    private final TalonFX conveyorMotor = new TalonFX(CanConstants.kConveyorMotor);
+    private final TalonFX shooterTopLeft = new TalonFX(CanConstants.kShooterTopLeft);
+    private final TalonFX shooterBottomLeft = new TalonFX(CanConstants.kShooterBottomLeft);
+    private final TalonFX shooterBottomRight = new TalonFX(CanConstants.kShooterBottomRight);
+    private final TalonFX shooterTopRight = new TalonFX(CanConstants.kShooterTopRight);
 //    private final Drive robotDrive;
 
     // public ShooterSubsystem(Drive Drive) {
@@ -56,19 +56,19 @@ public class ShooterSubsystem extends SubsystemBase {
     // }
 
     public void setIntakeRollerSpeed() {
-        triggerMotor.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
-        conveyorMotor.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
+        shooterBottomRight.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
+        shooterTopRight.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
     }
 
     public void outTake() {
-        conveyorMotor.setControl(new VelocityVoltage(-ShooterConstants.kConveyorMotorRps));
+        shooterTopRight.setControl(new VelocityVoltage(-ShooterConstants.kConveyorMotorRps));
     }
 
     public void stopAll() {
-        upperRollerMotor.stopMotor();
-        lowerRollerMotor.stopMotor();
-        triggerMotor.stopMotor();
-        conveyorMotor.stopMotor();
+        shooterTopLeft.stopMotor();
+        shooterBottomLeft.stopMotor();
+        shooterBottomRight.stopMotor();
+        shooterTopRight.stopMotor();
     }
 
     // -------- Commands ---------- //
@@ -76,7 +76,7 @@ public class ShooterSubsystem extends SubsystemBase {
 
     public Command startConveyor() {
         return Commands.runOnce(() -> {
-            conveyorMotor.setControl(new VelocityVoltage(-20));
+            shooterTopRight.setControl(new VelocityVoltage(-20));
         }, this);
     }
 
@@ -91,8 +91,8 @@ public class ShooterSubsystem extends SubsystemBase {
 
     public Command advanceBalls() {
         return Commands.runOnce(() -> {
-            triggerMotor.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
-            conveyorMotor.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
+            shooterBottomRight.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
+            shooterTopRight.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
         }, this);
     }
 
@@ -112,7 +112,7 @@ public class ShooterSubsystem extends SubsystemBase {
     public Command outTaking() {
         return Commands.runEnd(
             this::outTake,
-            () -> conveyorMotor.stopMotor(), this
+            () -> shooterTopRight.stopMotor(), this
         );
     }
     

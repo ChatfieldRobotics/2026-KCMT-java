@@ -4,15 +4,9 @@
 
 package frc.robot;
 
-import static java.lang.Math.PI;
-
-import java.util.List;
-
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.geometry.Translation3d;
-import edu.wpi.first.math.kinematics.SwerveDriveKinematics;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.RobotBase;
 
@@ -34,72 +28,27 @@ public final class Constants {
   
   
   public static class CanConstants {
-    public static final int kPigeonId = 0;
-    public static final int kIntakePivotMotor = 1;
-    public static final int kUpperRollerMotor = 5;
-    public static final int kLowerRollerMotor = 7;
-    public static final int kConveyorMotor = 9;
-    public static final int kTriggerMotor = 10;
-    public static final int kRightIntakeRoller = 11;
-    public static final int kLeftIntakeRoller = 12;
+    // Conveyor motors
+    public static final int kFrontLeftFalcon = 9;
+    public static final int kBackLeftFalcon = 10;
+    public static final int kFrontRightFalcon = 11;
+    public static final int kBackRightFalcon = 12;
+
+    public static final int kIntakePivotKraken = 13;
+    public static final int kLeftIntakeRoller = 14;
+    public static final int kRightIntakeRoller = 15;
+
+    public static final int kShooterBottomLeft = 16;
+    public static final int kShooterTopLeft = 17;
+    public static final int kShooterBottomRight = 18;
+    public static final int kShooterTopRight = 19;
+
   }
 
   public static class ShooterConstants {
     public static final double kAdvancementMotorRps = -90;
     public static final double kConveyorMotorRps = -90;
     public static final double kMinimumAcceptableClosedLoopError = 1;
-  }
-
-  public static class NeoMotorConstants {
-    public static final int kFreeSpeedRpm = 5676;
-  }
-
-  public static class DriveConstants {
-    public static final double kMaxSpeedMetersPerSecond = 17.5; 
-    public static final double kMaxAngularSpeed = 7.0 * PI;
-    public static final double kSlowModeSpeedPercentage = 0.3;
-
-    public static final double kTrackWidth = 0.5969;
-    public static final double kWheelBase = 0.5969;
-
-    public static final List<Translation2d> kWheelTranslations =
-        List.of(
-            new Translation2d(kWheelBase / 2, kTrackWidth / 2),
-            new Translation2d(kWheelBase / 2, -kTrackWidth / 2),
-            new Translation2d(-kWheelBase / 2, kTrackWidth / 2),
-            new Translation2d(-kWheelBase / 2, -kTrackWidth / 2));
-    
-    public static final SwerveDriveKinematics kDriveKinematics =
-        new SwerveDriveKinematics(
-            kWheelTranslations.get(0),
-            kWheelTranslations.get(1),
-            kWheelTranslations.get(2),
-            kWheelTranslations.get(3));
-
-    public static final double kFrontLeftAngularOffset = -PI / 2;
-    public static final double kFrontRightAngularOffset = 0;
-    public static final double kBackLeftAngularOffset = PI;
-    public static final double kBackRightAngularOffset = PI / 2;
-
-    public static final int kFrontLeftDrivingId = 2;
-    public static final int kFrontRightDrivingId = 4;
-    public static final int kBackLeftDrivingId = 6;
-    public static final int kBackRightDrivingId = 8;
-
-    public static final boolean kGyroReversed = false;
-    public static final double kXDuration = 0.25;
-  }
-
-  public static class ModuleConstants {
-    public static final int kDrivingMotorPinionTeeth = 12;
-    public static final double kDrivingMotorFreeSpeedRps = NeoMotorConstants.kFreeSpeedRpm / 60.0;
-    public static final double kWheelDiameterMeters = 0.0753;
-    public static final double kWheelCircumferenceMeters = kWheelDiameterMeters * PI;
-
-    public static final double kDrivingMotorReduction = (45.0 * 22.0) / (kDrivingMotorPinionTeeth * 15.0);
-
-    public static final double kDriveWheelFreeSpeedRps =
-        (kDrivingMotorFreeSpeedRps * kWheelCircumferenceMeters) / kDrivingMotorReduction;
   }
 
   public static class OIConstants {
