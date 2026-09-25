@@ -16,6 +16,8 @@ import frc.robot.subsystems.drive.GyroIOPigeon2;
 import frc.robot.subsystems.drive.ModuleIO;
 import frc.robot.subsystems.drive.ModuleIOSim;
 import frc.robot.subsystems.drive.ModuleIOTalonFX;
+import frc.robot.subsystems.VisionSubsystem;
+import frc.robot.subsystems.VisionSubsystem.CameraConfig;
 
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -36,6 +38,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 public class RobotContainer {
   // Subsystems
   private final Drive drive;
+  private final VisionSubsystem vision;
 
   // Controller
   private final CommandXboxController controller = new CommandXboxController(0);
@@ -57,6 +60,18 @@ public class RobotContainer {
                 new ModuleIOTalonFX(TunerConstants.FrontRight),
                 new ModuleIOTalonFX(TunerConstants.BackLeft),
                 new ModuleIOTalonFX(TunerConstants.BackRight));
+        vision =
+            new VisionSubsystem(
+                drive::addVisionMeasurement,
+                new CameraConfig(
+                    Constants.VisionConstants.SHOOTER_CAMERA_NAME,
+                    Constants.VisionConstants.ROBOT_TO_SHOOTER_CAMERA),
+                new CameraConfig(
+                    Constants.VisionConstants.LEFT_CAMERA_NAME,
+                    Constants.VisionConstants.ROBOT_TO_LEFT_CAMERA),
+                new CameraConfig(
+                    Constants.VisionConstants.RIGHT_CAMERA_NAME,
+                    Constants.VisionConstants.ROBOT_TO_RIGHT_CAMERA));
         break;
 
       case SIM:
@@ -68,6 +83,7 @@ public class RobotContainer {
                 new ModuleIOSim(TunerConstants.FrontRight),
                 new ModuleIOSim(TunerConstants.BackLeft),
                 new ModuleIOSim(TunerConstants.BackRight));
+        vision = null;
         break;
 
       default:
@@ -79,6 +95,7 @@ public class RobotContainer {
                 new ModuleIO() {},
                 new ModuleIO() {},
                 new ModuleIO() {});
+        vision = null;
         break;
     }
 

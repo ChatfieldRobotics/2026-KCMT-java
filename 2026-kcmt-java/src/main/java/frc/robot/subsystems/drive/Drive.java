@@ -97,6 +97,7 @@ public class Drive extends SubsystemBase {
       };
   private SwerveDrivePoseEstimator poseEstimator =
       new SwerveDrivePoseEstimator(kinematics, rawGyroRotation, lastModulePositions, Pose2d.kZero);
+  private long visionMeasurementCount = 0;
 
   public Drive(
       GyroIO gyroIO,
@@ -335,6 +336,21 @@ public class Drive extends SubsystemBase {
       Matrix<N3, N1> visionMeasurementStdDevs) {
     poseEstimator.addVisionMeasurement(
         visionRobotPoseMeters, timestampSeconds, visionMeasurementStdDevs);
+
+    // These logs confirm that accepted camera observations reached and updated the drivetrain's
+    // pose estimator, rather than only being displayed by the vision subsystem.
+    visionMeasurementCount++;
+    Logger.recordOutput("Odometry/Vision/MeasurementCount", visionMeasurementCount);
+    Logger.recordOutput("Odometry/Vision/LastMeasurement", visionRobotPoseMeters);
+    Logger.recordOutput("Odometry/Vision/LastTimestampSeconds", timestampSeconds);
+    Logger.recordOutput(
+        "Odometry/Vision/LastStdDevs",
+        new double[] {
+          visionMeasurementStdDevs.get(0, 0),
+          visionMeasurementStdDevs.get(1, 0),
+          visionMeasurementStdDevs.get(2, 0)
+        });
+    Logger.recordOutput("Odometry/Vision/PoseAfterFusion", poseEstimator.getEstimatedPosition());
   }
 
   /** Returns the maximum linear speed in meters per sec. */

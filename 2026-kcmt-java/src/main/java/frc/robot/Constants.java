@@ -4,9 +4,10 @@
 
 package frc.robot;
 
+import edu.wpi.first.apriltag.AprilTagFieldLayout;
+import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
-import edu.wpi.first.math.geometry.Translation3d;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.RobotBase;
 
@@ -57,11 +58,44 @@ public final class Constants {
   }
 
   public static class VisionConstants {
-    public static final Transform3d kRobotToCamera =
+    public static final AprilTagFieldLayout APRIL_TAG_LAYOUT =
+        AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
+
+    // These must exactly match the unique nicknames configured in PhotonVision.
+    public static final String SHOOTER_CAMERA_NAME = "shooterCam";
+    public static final String LEFT_CAMERA_NAME = "leftCam";
+    public static final String RIGHT_CAMERA_NAME = "rightCam";
+
+    // WPILib coordinates: +X forward, +Y left, +Z up.
+    public static final Transform3d ROBOT_TO_SHOOTER_CAMERA =
         new Transform3d(
-            new Translation3d(
-                Units.inchesToMeters(11.0), Units.inchesToMeters(1.0), Units.inchesToMeters(8.5)),
-            new Rotation3d(0.0, Units.degreesToRadians(20.0), 0.0)); // Fixed unit conversion & pitch rotation axis
+            Units.inchesToMeters(-13.3),
+            0.0,
+            Units.inchesToMeters(24.9),
+            new Rotation3d(0.0, Units.degreesToRadians(-28.0), Math.PI));
+
+    public static final Transform3d ROBOT_TO_LEFT_CAMERA =
+        new Transform3d(
+            Units.inchesToMeters(-1.407),
+            Units.inchesToMeters(13.46),
+            Units.inchesToMeters(20.86),
+            new Rotation3d(0.0, Units.degreesToRadians(-20.0), Math.PI / 2.0));
+
+    public static final Transform3d ROBOT_TO_RIGHT_CAMERA =
+        new Transform3d(
+            Units.inchesToMeters(-1.407),
+            Units.inchesToMeters(-13.46),
+            Units.inchesToMeters(20.86),
+            new Rotation3d(0.0, Units.degreesToRadians(-20.0), -Math.PI / 2.0));
+
+    // Reject geometrically implausible or ambiguous single-tag estimates.
+    public static final double MAX_AMBIGUITY = 0.3;
+    public static final double MAX_Z_ERROR_METERS = 0.75;
+
+    // Noise at one meter with one visible tag. Distance and tag count scale these automatically.
+    public static final double LINEAR_STD_DEV_BASELINE_METERS = 0.02;
+    public static final double ANGULAR_STD_DEV_BASELINE_RADIANS = 0.06;
+    public static final double[] CAMERA_STD_DEV_FACTORS = {1.0, 1.0, 1.0};
   }
 
   public static class intakePivotConstants {
