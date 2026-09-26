@@ -5,6 +5,8 @@ import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
+import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
@@ -12,6 +14,7 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.ShooterConfigs;
 import frc.robot.Constants.CanConstants;
 import frc.robot.Constants.ShooterConstants;
+import org.littletonrobotics.junction.Logger;
 
 /** Controls the four Kraken X60 shooter motors as one flywheel group. */
 public class ShooterSubsystem extends SubsystemBase {
@@ -33,6 +36,7 @@ public class ShooterSubsystem extends SubsystemBase {
   private double kI = ShooterConfigs.shooterSlot0.kI;
   private double kD = ShooterConfigs.shooterSlot0.kD;
   private boolean running = false;
+  private double simulatedVelocityRps = 0.0;
 
   public ShooterSubsystem() {
     configureMotor(shooterTopLeft);
@@ -73,8 +77,8 @@ public class ShooterSubsystem extends SubsystemBase {
   }
 
   public boolean isAtTargetSpeed() {
-    return Math.abs(
-            shooterTopLeft.getVelocity().getValueAsDouble() - targetRps)
+    return running
+        && Math.abs(getVelocityRps() - targetRps)
         <= ShooterConstants.kMinimumAcceptableClosedLoopErrorRps;
   }
 
@@ -115,7 +119,27 @@ public class ShooterSubsystem extends SubsystemBase {
     if (running) {
       shooterTopLeft.setControl(velocityRequest.withVelocity(targetRps));
     }
-    SmartDashboard.putNumber(
-        "Shooter/Leader Velocity RPS", shooterTopLeft.getVelocity().getValueAsDouble());
+
+    if (RobotBase.isSimulation()) {
+      double simulatedTargetRps = running ? targetRps : 0.0;
+      double maximumStep = ShooterConstants.kSimShooterAccelerationRpsPerSecond * 0.02;
+      simulatedVelocityRps +=
+          MathUtil.clamp(
+              simulatedTargetRps - simulatedVelocityRps, -maximumStep, maximumStep);
+    }
+
+    double velocityRps = getVelocityRps();
+    boolean ready = isAtTargetSpeed();
+    SmartDashboard.putNumber("Shooter/Leader Velocity RPS", velocityRps);
+    Logger.recordOutput("Shooter/Running", running);
+    Logger.recordOutput("Shooter/TargetRPS", targetRps);
+    Logger.recordOutput("Shooter/LeaderVelocityRPS", velocityRps);
+    Logger.recordOutput("Shooter/AtTargetSpeed", ready);
+  }
+
+  private double getVelocityRps() {
+    return RobotBase.isSimulation()
+        ? simulatedVelocityRps
+        : shooterTopLeft.getVelocity().getValueAsDouble();
   }
 }

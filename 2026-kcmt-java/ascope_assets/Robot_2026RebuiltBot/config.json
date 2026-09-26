@@ -1,0 +1,57 @@
+{
+  "name": "2026 Rebuilt Bot",
+  "isFTC": false,
+  "disableSimplification": false,
+  "rotations": [
+    {
+      "axis": "y",
+      "degrees": -90.0
+    },
+    {
+      "axis": "x",
+      "degrees": 90.0
+    }
+  ],
+  "position": [
+    0.0,
+    0.0,
+    0.0
+  ],
+  "cameras": [],
+  "components": [
+    {
+      "zeroedRotations": [
+        {
+          "axis": "y",
+          "degrees": -90.0
+        },
+        {
+          "axis": "x",
+          "degrees": 90.0
+        }
+      ],
+      "zeroedPosition": [
+        -0.276371,
+        0.0,
+        -0.1796
+      ]
+    },
+    {
+      "zeroedRotations": [
+        {
+          "axis": "y",
+          "degrees": -90.0
+        },
+        {
+          "axis": "x",
+          "degrees": 90.0
+        }
+      ],
+      "zeroedPosition": [
+        0.0,
+        0.0,
+        0.0
+      ]
+    }
+  ]
+}

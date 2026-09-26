@@ -32,8 +32,10 @@ public final class BLineAutos {
       ConveyorSubsystem conveyor,
       IntakePivotSubsystem intake,
       boolean mirrored) {
-    return Commands.deferredProxy(
-        () -> buildTwoCycle(drive, shooter, conveyor, intake, mirrored));
+    return BLineCommands.sequence(
+        Commands.runOnce(intake::extendIntake, intake),
+        Commands.deferredProxy(
+            () -> buildTwoCycle(drive, shooter, conveyor, intake, mirrored)));
   }
 
   private static Command buildTwoCycle(

@@ -18,6 +18,7 @@ import frc.robot.subsystems.ConveyorSubsystem;
 import frc.robot.subsystems.IntakePivotSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
 import frc.robot.subsystems.drive.Drive;
+import org.littletonrobotics.junction.Logger;
 
 /** Spins the shooter and feeds once the flywheel reaches its target speed. */
 public class ShootCommand extends Command {
@@ -83,12 +84,17 @@ public class ShootCommand extends Command {
             angularVelocity,
             -drive.getMaxAngularSpeedRadPerSec(),
             drive.getMaxAngularSpeedRadPerSec());
-    drive.runVelocity(new ChassisSpeeds(0.0, 0.0, angularVelocity));
     double angleErrorRadians =
         MathUtil.angleModulus(targetHeading.getRadians() - robotPose.getRotation().getRadians());
     boolean angleReady =
         Math.abs(angleErrorRadians)
             <= Units.degreesToRadians(ShooterConstants.kMaximumAimErrorDegrees);
+
+    if (angleReady) {
+      drive.stopWithX();
+    } else {
+      drive.runVelocity(new ChassisSpeeds(0.0, 0.0, angularVelocity));
+    }
 
     boolean shooterReady = shooter.isAtTargetSpeed();
 
@@ -110,6 +116,9 @@ public class ShootCommand extends Command {
     SmartDashboard.putBoolean("Shooting/Angle Ready", angleReady);
     SmartDashboard.putBoolean("Shooting/Shooter Ready", shooterReady);
     SmartDashboard.putBoolean("Shooting/Ready To Feed", shooterReady && angleReady);
+    Logger.recordOutput("Shooting/ConveyorRunTimeSeconds", conveyorTimer.get());
+    Logger.recordOutput("Shooting/IntakeClearing", clearingIntake);
+    Logger.recordOutput("Shooting/IntakeClearComplete", intakeCleared);
   }
 
   @Override
@@ -117,6 +126,7 @@ public class ShootCommand extends Command {
     conveyorTimer.stop();
     conveyor.stopConveyor();
     shooter.stopShooter();
+    intake.extendIntake();
     drive.stop();
   }
 
