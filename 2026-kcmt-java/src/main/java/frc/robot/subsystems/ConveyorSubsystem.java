@@ -1,7 +1,7 @@
 package frc.robot.subsystems;
 
 import com.ctre.phoenix6.controls.Follower;
-import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
@@ -18,9 +18,7 @@ public class ConveyorSubsystem extends SubsystemBase {
   private final TalonFX frontRightFalcon = new TalonFX(CanConstants.kFrontRightFalcon);
   private final TalonFX backRightFalcon = new TalonFX(CanConstants.kBackRightFalcon);
 
-  private final VelocityVoltage velocityRequest =
-      new VelocityVoltage(ConveyorConstants.kConveyorVelocityRps);
-  private double targetRps = ConveyorConstants.kConveyorVelocityRps;
+  private final VoltageOut voltageRequest = new VoltageOut(ConveyorConstants.kConveyorVoltage);
   private boolean running = false;
 
   public ConveyorSubsystem() {
@@ -35,13 +33,11 @@ public class ConveyorSubsystem extends SubsystemBase {
         new Follower(CanConstants.kFrontLeftFalcon, MotorAlignmentValue.Opposed));
     backRightFalcon.setControl(
         new Follower(CanConstants.kFrontLeftFalcon, MotorAlignmentValue.Opposed));
-
-    SmartDashboard.putNumber("Conveyor/Target RPS", ConveyorConstants.kConveyorVelocityRps);
   }
 
   public void runConveyor() {
     running = true;
-    frontLeftFalcon.setControl(velocityRequest.withVelocity(targetRps));
+    frontLeftFalcon.setControl(voltageRequest);
   }
 
   public void stopConveyor() {
@@ -58,10 +54,6 @@ public class ConveyorSubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
-    targetRps = SmartDashboard.getNumber("Conveyor/Target RPS", targetRps);
-    if (running) {
-      frontLeftFalcon.setControl(velocityRequest.withVelocity(targetRps));
-    }
     SmartDashboard.putBoolean("Conveyor/Running", running);
     SmartDashboard.putNumber(
         "Conveyor/Leader Velocity RPS", frontLeftFalcon.getVelocity().getValueAsDouble());

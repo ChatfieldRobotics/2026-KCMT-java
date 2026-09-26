@@ -52,10 +52,13 @@ public final class Constants {
     public static final double kShooterVelocityRps = -10;
     public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
     public static final double kMaximumAimErrorDegrees = 3.0;
+    public static final double kAimKp = 8.0;
+    public static final double kAimKd = 0.4;
+    public static final double kIntakeClearDelaySeconds = 1.5;
   }
 
   public static class ConveyorConstants {
-    public static final double kConveyorVelocityRps = -90.0;
+    public static final double kConveyorVoltage = -12.0;
   }
 
   public static class OIConstants {
@@ -108,8 +111,9 @@ public final class Constants {
     public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
     public static final double kExtendedPositionRotations = 115.0 / 360.0;
     public static final double kRetractedPositionRotations = 0.0;
+    public static final double kPivotPositionToleranceRotations = 2.0 / 360.0;
     // Left is leader. Positive matches the tested physical directions from the right-leader setup.
-    public static final double kRollerSpeedRps = 90.0;
+    public static final double kRollerVoltage = 12.0;
   }
 
   public static class FieldConstants {

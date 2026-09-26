@@ -7,8 +7,8 @@
 
 package frc.robot;
 
-import com.pathplanner.lib.auto.AutoBuilder;
 import frc.robot.commands.DriveCommands;
+import frc.robot.commands.BLineAutos;
 import frc.robot.commands.ShootCommand;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
@@ -107,7 +107,13 @@ public class RobotContainer {
     }
 
     // Set up auto routines
-    autoChooser = new LoggedDashboardChooser<>("Auto Choices", AutoBuilder.buildAutoChooser());
+    autoChooser = new LoggedDashboardChooser<>("Auto Choices");
+    autoChooser.addOption(
+        "BLine Left Two Cycle",
+        BLineAutos.twoCycle(drive, shooter, conveyor, intake, false));
+    autoChooser.addOption(
+        "BLine Right Two Cycle",
+        BLineAutos.twoCycle(drive, shooter, conveyor, intake, true));
 
     // Set up SysId routines
     autoChooser.addOption(
@@ -158,7 +164,7 @@ public class RobotContainer {
     controller.x().onTrue(Commands.runOnce(drive::stopWithX, drive));
 
     // Aim the robot, spin up the shooter, and feed only when both are ready.
-    controller.rightTrigger().whileTrue(new ShootCommand(drive, shooter, conveyor));
+    controller.rightTrigger().whileTrue(new ShootCommand(drive, shooter, conveyor, intake));
 
     // Toggle intake extension and rollers when the left trigger is pressed.
     controller.leftTrigger().onTrue(intake.toggleIntake());

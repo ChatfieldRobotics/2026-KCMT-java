@@ -5,17 +5,29 @@ import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 public final class Configs {
+    private static void applyDefaultCurrentLimits(TalonFXConfiguration config) {
+        config.CurrentLimits.StatorCurrentLimit = 120;
+        config.CurrentLimits.StatorCurrentLimitEnable = true;
+        config.CurrentLimits.SupplyCurrentLimit = 70;
+        config.CurrentLimits.SupplyCurrentLimitEnable = true;
+        config.CurrentLimits.SupplyCurrentLowerLimit = 40;
+        config.CurrentLimits.SupplyCurrentLowerTime = 1.0;
+        config.TorqueCurrent.PeakForwardTorqueCurrent = 800;
+        config.TorqueCurrent.PeakReverseTorqueCurrent = -800;
+    }
+
     public static final class IntakePivotConfigs {
         //Update this for IntakePivotSubsystem
         public static final TalonFXConfiguration intakePivotMotorConfig = new TalonFXConfiguration();
         public static final Slot0Configs intakePivotSlot0 = intakePivotMotorConfig.Slot0;
         public static final MotionMagicConfigs motionMagicConfigs = intakePivotMotorConfig.MotionMagic;
         public static final TalonFXConfiguration intakeMotorConfig = new TalonFXConfiguration();
-        public static final Slot0Configs intakeSlot0 = intakeMotorConfig.Slot0;
 
 
 
         static {
+            applyDefaultCurrentLimits(intakePivotMotorConfig);
+            applyDefaultCurrentLimits(intakeMotorConfig);
             intakePivotMotorConfig.Feedback.SensorToMechanismRatio =
                 Constants.IntakeConstants.kPivotGearRatio;
             intakePivotSlot0.GravityType = GravityTypeValue.Arm_Cosine;
@@ -29,12 +41,6 @@ public final class Configs {
             motionMagicConfigs.MotionMagicAcceleration = 1.0;
             motionMagicConfigs.MotionMagicJerk = 10.0;
 
-            intakeSlot0.kS = 0.18;
-            intakeSlot0.kV = 0.121;
-            intakeSlot0.kP = 0.05;
-            intakeSlot0.kI = 0.01;
-            intakeSlot0.kD = 0.002;
-
         }
     
     }
@@ -43,32 +49,21 @@ public final class Configs {
         public static final Slot0Configs shooterSlot0 = rollerConfig.Slot0;
 
         static {
+            applyDefaultCurrentLimits(rollerConfig);
             // CTRE Phoenix 6 TorqueCurrentFOC flywheel example starting gains.
             shooterSlot0.kS = 4;
             shooterSlot0.kV = 0.012;
             shooterSlot0.kP = 10;
             shooterSlot0.kI = 0.0;
             shooterSlot0.kD = 0.0;
-            rollerConfig.TorqueCurrent.PeakForwardTorqueCurrent = 200;
-            rollerConfig.TorqueCurrent.PeakReverseTorqueCurrent = -200;
-            rollerConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
-            rollerConfig.CurrentLimits.SupplyCurrentLimit = 100;
-            rollerConfig.CurrentLimits.StatorCurrentLimitEnable = true;
-            rollerConfig.CurrentLimits.StatorCurrentLimit = 150;
         }
     }
 
     public static final class ConveyorConfigs {
         public static final TalonFXConfiguration motorConfig = new TalonFXConfiguration();
-        public static final Slot0Configs slot0 = motorConfig.Slot0;
 
         static {
-            slot0.kS = 0.18;
-            slot0.kV = 0.121;
-            slot0.kP = 0.05;
-            slot0.kI = 0.01;
-            slot0.kD = 0.002;
+            applyDefaultCurrentLimits(motorConfig);
         }
     }
 }
-

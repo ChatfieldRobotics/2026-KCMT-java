@@ -2,7 +2,7 @@ package frc.robot.subsystems;
 
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.MotionMagicTorqueCurrentFOC;
-import com.ctre.phoenix6.controls.VelocityVoltage;
+import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
@@ -41,18 +41,36 @@ public class IntakePivotSubsystem extends SubsystemBase {
   public Command toggleIntake() {
     return Commands.runOnce(
         () -> {
-          intakeExtended = !intakeExtended;
-
           if (intakeExtended) {
-            intakePivot.setControl(
-                new MotionMagicTorqueCurrentFOC(IntakeConstants.kExtendedPositionRotations));
-            leftIntakeRoller.setControl(new VelocityVoltage(IntakeConstants.kRollerSpeedRps));
+            retractIntake();
           } else {
-            intakePivot.setControl(
-                new MotionMagicTorqueCurrentFOC(IntakeConstants.kRetractedPositionRotations));
-            leftIntakeRoller.stopMotor();
+            extendIntake();
           }
         },
         this);
+  }
+
+  /** Extends the intake and runs its rollers. */
+  public void extendIntake() {
+    intakeExtended = true;
+    intakePivot.setControl(
+        new MotionMagicTorqueCurrentFOC(IntakeConstants.kExtendedPositionRotations));
+    leftIntakeRoller.setControl(new VoltageOut(IntakeConstants.kRollerVoltage));
+  }
+
+  /** Retracts the intake and stops its rollers. */
+  public void retractIntake() {
+    intakeExtended = false;
+    intakePivot.setControl(
+        new MotionMagicTorqueCurrentFOC(IntakeConstants.kRetractedPositionRotations));
+    leftIntakeRoller.stopMotor();
+  }
+
+  /** Returns whether the pivot has reached its retracted position. */
+  public boolean isRetracted() {
+    return Math.abs(
+            intakePivot.getPosition().getValueAsDouble()
+                - IntakeConstants.kRetractedPositionRotations)
+        <= IntakeConstants.kPivotPositionToleranceRotations;
   }
 }
