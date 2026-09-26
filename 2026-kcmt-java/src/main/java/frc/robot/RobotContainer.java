@@ -9,6 +9,7 @@ package frc.robot;
 
 import com.pathplanner.lib.auto.AutoBuilder;
 import frc.robot.commands.DriveCommands;
+import frc.robot.commands.ShootCommand;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.GyroIO;
@@ -18,6 +19,9 @@ import frc.robot.subsystems.drive.ModuleIOSim;
 import frc.robot.subsystems.drive.ModuleIOTalonFX;
 import frc.robot.subsystems.VisionSubsystem;
 import frc.robot.subsystems.VisionSubsystem.CameraConfig;
+import frc.robot.subsystems.ConveyorSubsystem;
+import frc.robot.subsystems.ShooterSubsystem;
+import frc.robot.subsystems.IntakePivotSubsystem;
 
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -39,6 +43,9 @@ public class RobotContainer {
   // Subsystems
   private final Drive drive;
   private final VisionSubsystem vision;
+  private final ShooterSubsystem shooter = new ShooterSubsystem();
+  private final ConveyorSubsystem conveyor = new ConveyorSubsystem();
+  private final IntakePivotSubsystem intake = new IntakePivotSubsystem();
 
   // Controller
   private final CommandXboxController controller = new CommandXboxController(0);
@@ -68,10 +75,10 @@ public class RobotContainer {
                     Constants.VisionConstants.ROBOT_TO_SHOOTER_CAMERA),
                 new CameraConfig(
                     Constants.VisionConstants.LEFT_CAMERA_NAME,
-                    Constants.VisionConstants.ROBOT_TO_LEFT_CAMERA),
+                    Constants.VisionConstants.ROBOT_TO_RIGHT_CAMERA),
                 new CameraConfig(
                     Constants.VisionConstants.RIGHT_CAMERA_NAME,
-                    Constants.VisionConstants.ROBOT_TO_RIGHT_CAMERA));
+                    Constants.VisionConstants.ROBOT_TO_LEFT_CAMERA));
         break;
 
       case SIM:
@@ -149,6 +156,12 @@ public class RobotContainer {
 
     // Switch to X pattern when X button is pressed
     controller.x().onTrue(Commands.runOnce(drive::stopWithX, drive));
+
+    // Aim the robot, spin up the shooter, and feed only when both are ready.
+    controller.rightTrigger().whileTrue(new ShootCommand(drive, shooter, conveyor));
+
+    // Toggle intake extension and rollers when the left trigger is pressed.
+    controller.leftTrigger().onTrue(intake.toggleIntake());
 
     // Reset gyro to 0° when B button is pressed
     controller

@@ -8,6 +8,7 @@ import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.apriltag.AprilTagFields;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
+import edu.wpi.first.math.geometry.Translation2d;
 import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.RobotBase;
 
@@ -47,9 +48,14 @@ public final class Constants {
   }
 
   public static class ShooterConstants {
-    public static final double kAdvancementMotorRps = -90;
-    public static final double kConveyorMotorRps = -90;
-    public static final double kMinimumAcceptableClosedLoopError = 1;
+    // Top-left is the leader and runs in the negative direction.
+    public static final double kShooterVelocityRps = -10;
+    public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
+    public static final double kMaximumAimErrorDegrees = 3.0;
+  }
+
+  public static class ConveyorConstants {
+    public static final double kConveyorVelocityRps = -90.0;
   }
 
   public static class OIConstants {
@@ -62,9 +68,9 @@ public final class Constants {
         AprilTagFieldLayout.loadField(AprilTagFields.kDefaultField);
 
     // These must exactly match the unique nicknames configured in PhotonVision.
-    public static final String SHOOTER_CAMERA_NAME = "shooterCam";
-    public static final String LEFT_CAMERA_NAME = "leftCam";
-    public static final String RIGHT_CAMERA_NAME = "rightCam";
+    public static final String SHOOTER_CAMERA_NAME = "Front_AT";
+    public static final String LEFT_CAMERA_NAME = "Left-Localizer";
+    public static final String RIGHT_CAMERA_NAME = "Right-Localizer";
 
     // WPILib coordinates: +X forward, +Y left, +Z up.
     public static final Transform3d ROBOT_TO_SHOOTER_CAMERA =
@@ -98,14 +104,25 @@ public final class Constants {
     public static final double[] CAMERA_STD_DEV_FACTORS = {1.0, 1.0, 1.0};
   }
 
-  public static class intakePivotConstants {
-    public static final double kExtendedPosition = 15.5;
-    public static final double kRetractedPosition = 0.0;
-    public static final double kIntakeSpeed = -0.9;
+  public static class IntakeConstants {
+    public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
+    public static final double kExtendedPositionRotations = 115.0 / 360.0;
+    public static final double kRetractedPositionRotations = 0.0;
+    // Left is leader. Positive matches the tested physical directions from the right-leader setup.
+    public static final double kRollerSpeedRps = 90.0;
   }
 
   public static class FieldConstants {
-    //To be translated
+    public static final double kFieldLengthMeters = Units.inchesToMeters(651.2);
+    public static final double kFieldWidthMeters = Units.inchesToMeters(317.7);
+    public static final double kHubDistanceFromAllianceWallMeters = Units.inchesToMeters(158.6);
+
+    public static final Translation2d kBlueHubCenter =
+        new Translation2d(kHubDistanceFromAllianceWallMeters, kFieldWidthMeters / 2.0);
+    public static final Translation2d kRedHubCenter =
+        new Translation2d(
+            kFieldLengthMeters - kHubDistanceFromAllianceWallMeters,
+            kFieldWidthMeters / 2.0);
   }
 
   public static class AutoConstants {

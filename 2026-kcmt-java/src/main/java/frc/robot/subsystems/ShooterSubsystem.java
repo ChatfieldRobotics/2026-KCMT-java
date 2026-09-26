@@ -1,124 +1,121 @@
 package frc.robot.subsystems;
 
+import com.ctre.phoenix6.controls.Follower;
+import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
+import com.ctre.phoenix6.hardware.TalonFX;
+import com.ctre.phoenix6.signals.MotorAlignmentValue;
+import com.ctre.phoenix6.signals.NeutralModeValue;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
-import com.ctre.phoenix6.hardware.TalonFX;
-import com.ctre.phoenix6.signals.NeutralModeValue;
-import com.google.flatbuffers.Constants;
-import com.ctre.phoenix6.controls.VelocityVoltage;
 import frc.robot.Configs.ShooterConfigs;
 import frc.robot.Constants.CanConstants;
 import frc.robot.Constants.ShooterConstants;
 
-import frc.robot.subsystems.drive.Drive;
-
+/** Controls the four Kraken X60 shooter motors as one flywheel group. */
 public class ShooterSubsystem extends SubsystemBase {
-    private final TalonFX shooterTopLeft = new TalonFX(CanConstants.kShooterTopLeft);
-    private final TalonFX shooterBottomLeft = new TalonFX(CanConstants.kShooterBottomLeft);
-    private final TalonFX shooterBottomRight = new TalonFX(CanConstants.kShooterBottomRight);
-    private final TalonFX shooterTopRight = new TalonFX(CanConstants.kShooterTopRight);
-//    private final Drive robotDrive;
+  private final TalonFX shooterTopLeft = new TalonFX(CanConstants.kShooterTopLeft);
+  private final TalonFX shooterBottomLeft = new TalonFX(CanConstants.kShooterBottomLeft);
+  private final TalonFX shooterBottomRight = new TalonFX(CanConstants.kShooterBottomRight);
+  private final TalonFX shooterTopRight = new TalonFX(CanConstants.kShooterTopRight);
 
-    // public ShooterSubsystem(Drive Drive) {
+  private final VelocityTorqueCurrentFOC velocityRequest =
+      new VelocityTorqueCurrentFOC(ShooterConstants.kShooterVelocityRps);
+  private final Follower leftFollowerRequest =
+      new Follower(CanConstants.kShooterTopLeft, MotorAlignmentValue.Aligned);
+  private final Follower rightFollowerRequest =
+      new Follower(CanConstants.kShooterTopLeft, MotorAlignmentValue.Opposed);
+  private double targetRps = ShooterConstants.kShooterVelocityRps;
+  private double kS = ShooterConfigs.shooterSlot0.kS;
+  private double kV = ShooterConfigs.shooterSlot0.kV;
+  private double kP = ShooterConfigs.shooterSlot0.kP;
+  private double kI = ShooterConfigs.shooterSlot0.kI;
+  private double kD = ShooterConfigs.shooterSlot0.kD;
+  private boolean running = false;
 
-    //     this.robotDrive = robotDrive;
+  public ShooterSubsystem() {
+    configureMotor(shooterTopLeft);
+    configureMotor(shooterBottomLeft);
+    configureMotor(shooterBottomRight);
+    configureMotor(shooterTopRight);
 
-    //     upperRollerMotor.setNeutralMode(NeutralModeValue.Coast);
-    //     lowerRollerMotor.setNeutralMode(NeutralModeValue.Coast);
-    //     conveyorMotor.setNeutralMode(NeutralModeValue.Coast);
-    //     triggerMotor.setNeutralMode(NeutralModeValue.Brake);
+    shooterBottomLeft.setControl(leftFollowerRequest);
+    shooterBottomRight.setControl(rightFollowerRequest);
+    shooterTopRight.setControl(rightFollowerRequest);
 
-    //     upperRollerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
-    //     lowerRollerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
-    //     conveyorMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
-    //     triggerMotor.getConfigurator().apply(ShooterConfigs.rollerConfig);
+    publishConstants();
+  }
 
-    // }
-    @Override
-    public void periodic() {
-        
+  private void configureMotor(TalonFX motor) {
+    motor.getConfigurator().apply(ShooterConfigs.rollerConfig);
+    motor.setNeutralMode(NeutralModeValue.Coast);
+  }
+
+  private void publishConstants() {
+    SmartDashboard.putNumber("Shooter/Target RPS", ShooterConstants.kShooterVelocityRps);
+    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kS", ShooterConfigs.shooterSlot0.kS);
+    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kV", ShooterConfigs.shooterSlot0.kV);
+    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kP", ShooterConfigs.shooterSlot0.kP);
+    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kI", ShooterConfigs.shooterSlot0.kI);
+    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kD", ShooterConfigs.shooterSlot0.kD);
+  }
+
+  /** Starts the top-left leader at -85 RPS. The other three motors follow it. */
+  public void runShooter() {
+    running = true;
+    shooterTopLeft.setControl(velocityRequest.withVelocity(targetRps));
+  }
+
+  public void stopShooter() {
+    running = false;
+    shooterTopLeft.stopMotor();
+  }
+
+  public boolean isAtTargetSpeed() {
+    return Math.abs(
+            shooterTopLeft.getVelocity().getValueAsDouble() - targetRps)
+        <= ShooterConstants.kMinimumAcceptableClosedLoopErrorRps;
+  }
+
+  public Command startShooter() {
+    return Commands.runOnce(this::runShooter, this);
+  }
+
+  public Command disableShooter() {
+    return Commands.runOnce(this::stopShooter, this);
+  }
+
+  @Override
+  public void periodic() {
+    targetRps = SmartDashboard.getNumber("Shooter/Target RPS", targetRps);
+
+    double newKS = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kS", kS);
+    double newKV = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kV", kV);
+    double newKP = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kP", kP);
+    double newKI = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kI", kI);
+    double newKD = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kD", kD);
+    if (newKS != kS || newKV != kV || newKP != kP || newKI != kI || newKD != kD) {
+      kS = newKS;
+      kV = newKV;
+      kP = newKP;
+      kI = newKI;
+      kD = newKD;
+      ShooterConfigs.shooterSlot0.kS = kS;
+      ShooterConfigs.shooterSlot0.kV = kV;
+      ShooterConfigs.shooterSlot0.kP = kP;
+      ShooterConfigs.shooterSlot0.kI = kI;
+      ShooterConfigs.shooterSlot0.kD = kD;
+      shooterTopLeft.getConfigurator().apply(ShooterConfigs.shooterSlot0);
+      shooterBottomLeft.getConfigurator().apply(ShooterConfigs.shooterSlot0);
+      shooterBottomRight.getConfigurator().apply(ShooterConfigs.shooterSlot0);
+      shooterTopRight.getConfigurator().apply(ShooterConfigs.shooterSlot0);
     }
 
-    public double getShooterRpsFromDist(double dist) {
-        return 8.5 * Math.pow(dist, 2) - 40.35 * dist + 80.975;
-
+    if (running) {
+      shooterTopLeft.setControl(velocityRequest.withVelocity(targetRps));
     }
-
-    // public boolean ensureVelocity() {
-    //     double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
-
-    //     return Math.abs(upperRollerMotor.getVelocity().getValueAsDouble() - targetRps)
-    //             < ShooterConstants.kMinimumAcceptableClosedLoopError
-    //             && Math.abs(lowerRollerMotor.getVelocity().getValueAsDouble() - targetRps)
-    //             < ShooterConstants.kMinimumAcceptableClosedLoopError;
-
-    // }
-
-    public void setIntakeRollerSpeed() {
-        shooterBottomRight.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
-        shooterTopRight.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
-    }
-
-    public void outTake() {
-        shooterTopRight.setControl(new VelocityVoltage(-ShooterConstants.kConveyorMotorRps));
-    }
-
-    public void stopAll() {
-        shooterTopLeft.stopMotor();
-        shooterBottomLeft.stopMotor();
-        shooterBottomRight.stopMotor();
-        shooterTopRight.stopMotor();
-    }
-
-    // -------- Commands ---------- //
-
-
-    public Command startConveyor() {
-        return Commands.runOnce(() -> {
-            shooterTopRight.setControl(new VelocityVoltage(-20));
-        }, this);
-    }
-
-    // public Command initShooter() {
-    //     return Commands.runOnce(() -> {
-    //         double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
-    //         upperRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(targetRps)));
-    //         lowerRollerMotor.setControl(new VelocityVoltage(getShooterRpsFromDist(-targetRps)));
-    //     }, this).andThen(Commands.waitSeconds(1.0));
-
-    // }
-
-    public Command advanceBalls() {
-        return Commands.runOnce(() -> {
-            shooterBottomRight.setControl(new VelocityVoltage(ShooterConstants.kAdvancementMotorRps));
-            shooterTopRight.setControl(new VelocityVoltage(ShooterConstants.kConveyorMotorRps));
-        }, this);
-    }
-
-
-    // public Command Shoot() {
-    //     return Commands.run(() -> {
-    //         double targetRps = getShooterRpsFromDist(robotDrive.getHubDist());
-    //         upperRollerMotor.setControl(new VelocityVoltage(targetRps));
-    //         lowerRollerMotor.setControl(new VelocityVoltage(-targetRps));
-
-    //         if (ensureVelocity()) {
-    //             setIntakeRollerSpeed();
-    //         }
-    //     }, this);
-    // }
-
-    public Command outTaking() {
-        return Commands.runEnd(
-            this::outTake,
-            () -> shooterTopRight.stopMotor(), this
-        );
-    }
-    
-    public Command disableShooter() {
-        return Commands.runOnce(this::stopAll, this);
-    }
+    SmartDashboard.putNumber(
+        "Shooter/Leader Velocity RPS", shooterTopLeft.getVelocity().getValueAsDouble());
+  }
 }
-
-
