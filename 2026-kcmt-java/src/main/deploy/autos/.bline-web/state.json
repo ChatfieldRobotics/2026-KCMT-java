@@ -25,7 +25,7 @@
       "default_auto_velocity_merge_tolerance_meters_per_sec": 0.3
     }
   },
-  "active_path_file_name": "left-two-cycle-second.json",
+  "active_path_file_name": "left-two-cycle-third.json",
   "active_path_group_id": null,
   "path_groups": [],
   "linked_targets": [
@@ -53,6 +53,17 @@
     "config.json": {
       "display_name": "config",
       "editor_metadata": null
+    },
+    "left-two-cycle-third.json": {
+      "display_name": "left two cycle third",
+      "editor_metadata": {
+        "linked_targets": [
+          {
+            "element_index": 0.0,
+            "target_id": "target-16a274c1"
+          }
+        ]
+      }
     },
     "left-two-cycle-second.json": {
       "display_name": "left two cycle second",

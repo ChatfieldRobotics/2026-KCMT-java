@@ -7,7 +7,7 @@
 
 package frc.robot.commands;
 
-import frc.robot.Constants.ShooterConstants;
+import frc.robot.Constants.DriveConstants;
 import frc.robot.subsystems.drive.Drive;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
@@ -109,7 +109,7 @@ public class DriveCommands {
       DoubleSupplier omegaSupplier,
       BooleanSupplier snakeEnabledSupplier) {
     PIDController snakeController =
-        new PIDController(ShooterConstants.kAimKp, 0.0, ShooterConstants.kAimKd);
+        new PIDController(DriveConstants.kSnakeKp, 0.0, DriveConstants.kSnakeKd);
     snakeController.enableContinuousInput(-Math.PI, Math.PI);
     boolean[] wasSnakeEnabled = {false};
 
@@ -140,8 +140,12 @@ public class DriveCommands {
               omega =
                   MathUtil.clamp(
                       omega,
-                      -drive.getMaxAngularSpeedRadPerSec(),
-                      drive.getMaxAngularSpeedRadPerSec());
+                      -Math.min(
+                          DriveConstants.kSnakeMaxAngularSpeedRadPerSec,
+                          drive.getMaxAngularSpeedRadPerSec()),
+                      Math.min(
+                          DriveConstants.kSnakeMaxAngularSpeedRadPerSec,
+                          drive.getMaxAngularSpeedRadPerSec()));
               Logger.recordOutput("Drive/SnakeTargetHeadingDegrees", targetHeading.getDegrees());
             } else {
               omega = 0.0;

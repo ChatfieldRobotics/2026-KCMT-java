@@ -284,17 +284,24 @@ public class Drive extends SubsystemBase {
 
   /** Adds a new timestamped vision measurement. */
   public void addVisionMeasurement(
+      int cameraIndex,
       Pose2d visionRobotPoseMeters,
       double timestampSeconds,
       Matrix<N3, N1> visionMeasurementStdDevs) {
+    Pose2d poseBeforeFusion = poseEstimator.getEstimatedPosition();
+    Pose2d poseAtMeasurement = poseEstimator.sampleAt(timestampSeconds).orElse(poseBeforeFusion);
+    var innovation = visionRobotPoseMeters.minus(poseAtMeasurement);
     poseEstimator.addVisionMeasurement(
         visionRobotPoseMeters, timestampSeconds, visionMeasurementStdDevs);
+    Pose2d poseAfterFusion = poseEstimator.getEstimatedPosition();
+    var fusionDelta = poseAfterFusion.minus(poseBeforeFusion);
 
     // These logs confirm that accepted camera observations reached and updated the drivetrain's
     // pose estimator, rather than only being displayed by the vision subsystem.
     visionMeasurementCount++;
     Logger.recordOutput("Odometry/Vision/MeasurementCount", visionMeasurementCount);
     Logger.recordOutput("Odometry/Vision/LastMeasurement", visionRobotPoseMeters);
+    Logger.recordOutput("Odometry/Vision/SourceCamera", cameraIndex);
     Logger.recordOutput("Odometry/Vision/LastTimestampSeconds", timestampSeconds);
     Logger.recordOutput(
         "Odometry/Vision/LastStdDevs",
@@ -304,6 +311,16 @@ public class Drive extends SubsystemBase {
           visionMeasurementStdDevs.get(2, 0)
         });
     Logger.recordOutput("Odometry/Vision/PoseAfterFusion", poseEstimator.getEstimatedPosition());
+    Logger.recordOutput("Odometry/Vision/PoseBeforeFusion", poseBeforeFusion);
+    Logger.recordOutput("Odometry/Vision/PoseAtMeasurement", poseAtMeasurement);
+    Logger.recordOutput("Odometry/Vision/Innovation/XMeters", innovation.getX());
+    Logger.recordOutput("Odometry/Vision/Innovation/YMeters", innovation.getY());
+    Logger.recordOutput(
+        "Odometry/Vision/Innovation/HeadingDegrees", innovation.getRotation().getDegrees());
+    Logger.recordOutput("Odometry/Vision/FusionDelta/XMeters", fusionDelta.getX());
+    Logger.recordOutput("Odometry/Vision/FusionDelta/YMeters", fusionDelta.getY());
+    Logger.recordOutput(
+        "Odometry/Vision/FusionDelta/HeadingDegrees", fusionDelta.getRotation().getDegrees());
   }
 
   /** Returns the maximum linear speed in meters per sec. */

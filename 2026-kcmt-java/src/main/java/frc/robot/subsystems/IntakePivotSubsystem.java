@@ -108,6 +108,14 @@ public class IntakePivotSubsystem extends SubsystemBase {
         new MotionMagicTorqueCurrentFOC(pivotTargetRotations));
   }
 
+  /** Raises the intake to 45 degrees as the first stage of hopper agitation. */
+  public void raiseIntakeForAgitation() {
+    intakeExtended = false;
+    pivotTargetRotations = IntakeConstants.kAgitationPositionRotations;
+    intakePivot.setControl(
+        new MotionMagicTorqueCurrentFOC(pivotTargetRotations));
+  }
+
   public void runRollers() {
     rollerCommandedVolts = IntakeConstants.kRollerVoltage;
     leftIntakeRoller.setControl(new VoltageOut(rollerCommandedVolts).withEnableFOC(true));

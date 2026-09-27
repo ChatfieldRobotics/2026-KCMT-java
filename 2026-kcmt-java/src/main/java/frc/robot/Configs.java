@@ -27,8 +27,6 @@ public final class Configs {
 
         static {
             applyDefaultCurrentLimits(intakeMotorConfig);
-            intakeMotorConfig.CurrentLimits.SupplyCurrentLimit = 100;
-            intakeMotorConfig.CurrentLimits.StatorCurrentLimit = 140;
             intakePivotMotorConfig.Feedback.SensorToMechanismRatio =
                 Constants.IntakeConstants.kPivotGearRatio;
             intakePivotSlot0.GravityType = GravityTypeValue.Arm_Cosine;

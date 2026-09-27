@@ -83,10 +83,11 @@ public class TunerConstants {
     // All swerve devices must share the same CAN bus
     public static final CANBus kCANBus = new CANBus("", "./logs/example.hoot");
 
-    // Measured robot speed (m/s) at 12 V applied output;
+    // Theoretical free speed with a 5800 RPM Kraken X60 FOC, 7.03125:1 MK5n reduction,
+    // and 4-inch wheel: 5800 / 60 / 7.03125 * PI * 4 in = 4.3882 m/s (configured as 4.4).
     // This is NOT the desired max robot speed - see MaxSpeed in RobotContainer instead;
     // This needs to be tuned to your individual robot
-    public static final LinearVelocity kSpeedAt12Volts = MetersPerSecond.of(4.39);
+    public static final LinearVelocity kSpeedAt12Volts = MetersPerSecond.of(4.4);
 
     // Every 1 rotation of the azimuth results in kCoupleRatio drive motor turns;
     // This may need to be tuned to your individual robot

@@ -137,9 +137,15 @@ public class ShooterSubsystem extends SubsystemBase {
     Logger.recordOutput("Shooter/AtTargetSpeed", ready);
   }
 
-  private double getVelocityRps() {
+  /** Returns the measured (or simulated) leader velocity in rotations per second. */
+  public double getVelocityRps() {
     return RobotBase.isSimulation()
         ? simulatedVelocityRps
         : shooterTopLeft.getVelocity().getValueAsDouble();
+  }
+
+  /** Returns the absolute closed-loop velocity error in rotations per second. */
+  public double getVelocityErrorRps() {
+    return Math.abs(getVelocityRps() - targetRps);
   }
 }

@@ -52,10 +52,22 @@ public final class Constants {
     public static final double kShooterVelocityRps = -85;
     public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
     public static final double kMaximumAimErrorDegrees = 3.0;
+    public static final double kAimXModeEnterErrorDegrees = 2.0;
+    public static final double kAimXModeExitErrorDegrees = 4.0;
     public static final double kAimKp = 8.0;
     public static final double kAimKd = 0.4;
-    public static final double kIntakeClearDelaySeconds = 1.5;
+    public static final double kIntakeRaiseDelaySeconds = 0.5;
+    public static final double kIntakeClearDelaySeconds = 1.0;
     public static final double kSimShooterAccelerationRpsPerSecond = 100.0;
+    // Sensorless hopper-empty detection. Fuel produces a sharp rise in velocity error; comparing
+    // samples about 60 ms apart rejects steady-state error from imperfect flywheel tuning.
+    public static final int kFuelDisturbanceWindowSamples = 3;
+    public static final double kFuelDisturbanceErrorRiseRps = 2.0;
+    // At roughly 30 fuel pieces/sec, 0.2 seconds represents about six missing pieces.
+    public static final double kMinimumEmptyDetectionFeedSeconds = 0.5;
+    public static final double kFuelEmptyQuietSeconds = 0.2;
+    public static final double kMaximumEmptyDetectionFeedSeconds = 2.0;
+    public static final double kMovingFeedTailSeconds = 0.2;
   }
 
   public static class ConveyorConstants {
@@ -102,15 +114,28 @@ public final class Constants {
     public static final double MAX_AMBIGUITY = 0.3;
     public static final double MAX_Z_ERROR_METERS = 0.75;
 
-    // Noise at one meter with one visible tag. Distance and tag count scale these automatically.
-    public static final double LINEAR_STD_DEV_BASELINE_METERS = 0.02;
-    public static final double ANGULAR_STD_DEV_BASELINE_RADIANS = 0.06;
+    // Conservative PhotonVision starting point between 1678's 0.3 m-per-meter translation
+    // model and 6328's distance-squared/tag-count model. Repeated observations can still recover
+    // from large disturbances without letting each individual frame shake the estimated pose.
+    public static final double LINEAR_STD_DEV_BASELINE_METERS = 0.05;
+    // Multi-tag heading only. This is 10x more conservative than 6328's 0.03 coefficient;
+    // single-tag observations never correct heading.
+    public static final double MULTITAG_ANGULAR_STD_DEV_BASELINE_RADIANS = 0.15;
     public static final double[] CAMERA_STD_DEV_FACTORS = {1.0, 1.0, 1.0};
+  }
+
+  public static class DriveConstants {
+    // Snake follows a driver-controlled (and therefore discontinuous) heading target, so it uses
+    // a softer proportional-only loop and a lower output cap than the fixed-target aim controller.
+    public static final double kSnakeKp = 3.0;
+    public static final double kSnakeKd = 0.0;
+    public static final double kSnakeMaxAngularSpeedRadPerSec = 4.0;
   }
 
   public static class IntakeConstants {
     public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
     public static final double kExtendedPositionRotations = 115.0 / 360.0;
+    public static final double kAgitationPositionRotations = 45.0 / 360.0;
     public static final double kRetractedPositionRotations = 0.0;
     public static final double kPivotPositionToleranceRotations = 0.25 / 360.0;
     public static final double kAssetPivotXMeters = 0.276371;

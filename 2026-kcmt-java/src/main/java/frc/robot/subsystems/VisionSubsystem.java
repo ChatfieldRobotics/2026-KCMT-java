@@ -14,6 +14,7 @@ import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import org.littletonrobotics.junction.Logger;
@@ -48,6 +49,7 @@ public class VisionSubsystem extends SubsystemBase {
     List<Pose3d> allRobotPoses = new ArrayList<>();
     List<Pose3d> allAcceptedPoses = new ArrayList<>();
     List<Pose3d> allRejectedPoses = new ArrayList<>();
+    List<PendingFusion> pendingFusions = new ArrayList<>();
 
     for (int cameraIndex = 0; cameraIndex < cameras.length; cameraIndex++) {
       CameraState camera = cameras[cameraIndex];
@@ -68,7 +70,8 @@ public class VisionSubsystem extends SubsystemBase {
             tagPoses,
             robotPoses,
             acceptedPoses,
-            rejectedPoses);
+            rejectedPoses,
+            pendingFusions);
       }
 
       String logRoot = "Vision/Camera" + cameraIndex;
@@ -89,6 +92,18 @@ public class VisionSubsystem extends SubsystemBase {
         "Vision/Summary/RobotPosesAccepted", allAcceptedPoses.toArray(Pose3d[]::new));
     Logger.recordOutput(
         "Vision/Summary/RobotPosesRejected", allRejectedPoses.toArray(Pose3d[]::new));
+
+    // Cameras are drained one at a time, so sort their measurements together before replaying them
+    // through the latency-compensated pose estimator.
+    pendingFusions.sort(Comparator.comparingDouble(fusion -> fusion.observation().timestampSeconds()));
+    for (PendingFusion fusion : pendingFusions) {
+      PoseObservation observation = fusion.observation();
+      consumer.accept(
+          fusion.cameraIndex(),
+          observation.pose().toPose2d(),
+          observation.timestampSeconds(),
+          fusion.stdDevs());
+    }
   }
 
   private void processResult(
@@ -98,7 +113,8 @@ public class VisionSubsystem extends SubsystemBase {
       List<Pose3d> tagPoses,
       List<Pose3d> robotPoses,
       List<Pose3d> acceptedPoses,
-      List<Pose3d> rejectedPoses) {
+      List<Pose3d> rejectedPoses,
+      List<PendingFusion> pendingFusions) {
     if (!result.hasTargets()) {
       camera.latestTargetX = Rotation2d.kZero;
       return;
@@ -122,6 +138,15 @@ public class VisionSubsystem extends SubsystemBase {
     Pose3d pose = observation.pose();
     robotPose = Optional.of(pose);
     int tagCount = observation.tagCount();
+    String logRoot = "Vision/Camera" + cameraIndex + "/LatestObservation";
+    Logger.recordOutput(logRoot + "/TimestampSeconds", observation.timestampSeconds());
+    Logger.recordOutput(logRoot + "/TagCount", tagCount);
+    Logger.recordOutput(logRoot + "/TagIDs", observation.tagIds());
+    Logger.recordOutput(logRoot + "/AverageDistanceMeters", observation.averageTagDistance());
+    Logger.recordOutput(logRoot + "/Ambiguity", observation.ambiguity());
+    Logger.recordOutput(logRoot + "/RawPose/XMeters", pose.getX());
+    Logger.recordOutput(logRoot + "/RawPose/YMeters", pose.getY());
+    Logger.recordOutput(logRoot + "/RawPose/HeadingDegrees", pose.getRotation().toRotation2d().getDegrees());
 
     boolean rejectPose =
         tagCount == 0
@@ -134,23 +159,30 @@ public class VisionSubsystem extends SubsystemBase {
 
     robotPoses.add(pose);
     if (rejectPose) {
+      Logger.recordOutput(logRoot + "/Accepted", false);
       rejectedPoses.add(pose);
       return;
     }
 
+    Logger.recordOutput(logRoot + "/Accepted", true);
     acceptedPoses.add(pose);
     double stdDevFactor = Math.pow(observation.averageTagDistance(), 2.0) / tagCount;
     double cameraFactor =
         cameraIndex < CAMERA_STD_DEV_FACTORS.length
             ? CAMERA_STD_DEV_FACTORS[cameraIndex]
             : 1.0;
-    consumer.accept(
-        pose.toPose2d(),
-        observation.timestampSeconds(),
+    Matrix<N3, N1> stdDevs =
         VecBuilder.fill(
             LINEAR_STD_DEV_BASELINE_METERS * stdDevFactor * cameraFactor,
             LINEAR_STD_DEV_BASELINE_METERS * stdDevFactor * cameraFactor,
-            ANGULAR_STD_DEV_BASELINE_RADIANS * stdDevFactor * cameraFactor));
+            // Match 6328's proven split: multi-tag observations may slowly correct field heading,
+            // while ambiguous single-tag observations leave heading entirely to the gyro.
+            tagCount > 1
+                ? MULTITAG_ANGULAR_STD_DEV_BASELINE_RADIANS * stdDevFactor * cameraFactor
+                : Double.POSITIVE_INFINITY);
+    Logger.recordOutput(logRoot + "/LinearStdDevMeters", stdDevs.get(0, 0));
+    Logger.recordOutput(logRoot + "/AngularStdDevRadians", stdDevs.get(2, 0));
+    pendingFusions.add(new PendingFusion(cameraIndex, observation, stdDevs));
   }
 
   private Optional<PoseObservation> estimatePose(
@@ -169,6 +201,7 @@ public class VisionSubsystem extends SubsystemBase {
               new Pose3d(fieldToRobot.getTranslation(), fieldToRobot.getRotation()),
               multitag.estimatedPose.ambiguity,
               tagCount,
+              multitag.fiducialIDsUsed.stream().mapToLong(Short::longValue).toArray(),
               result.targets.isEmpty()
                   ? Double.POSITIVE_INFINITY
                   : totalDistance / result.targets.size()));
@@ -190,6 +223,7 @@ public class VisionSubsystem extends SubsystemBase {
                   new Pose3d(fieldToRobot.getTranslation(), fieldToRobot.getRotation()),
                   target.getPoseAmbiguity(),
                   1,
+                  new long[] {target.getFiducialId()},
                   target.getBestCameraToTarget().getTranslation().getNorm());
             });
   }
@@ -201,7 +235,11 @@ public class VisionSubsystem extends SubsystemBase {
       Pose3d pose,
       double ambiguity,
       int tagCount,
+      long[] tagIds,
       double averageTagDistance) {}
+
+  private record PendingFusion(
+      int cameraIndex, PoseObservation observation, Matrix<N3, N1> stdDevs) {}
 
   private static class CameraState {
     final PhotonCamera photonCamera;
@@ -221,6 +259,7 @@ public class VisionSubsystem extends SubsystemBase {
   @FunctionalInterface
   public interface VisionConsumer {
     void accept(
+        int cameraIndex,
         Pose2d visionRobotPoseMeters,
         double timestampSeconds,
         Matrix<N3, N1> visionMeasurementStdDevs);
