@@ -15,7 +15,7 @@ import frc.robot.subsystems.drive.Drive;
 public final class BLineAutos {
   private static final String FIRST_PATH = "left-two-cycle-first";
   private static final String SECOND_PATH = "left-two-cycle-second";
-  private static final double SHOOT_SECONDS = 3.0;
+  private static final double SHOOT_FEED_SECONDS = 2.5;
 
   private BLineAutos() {}
 
@@ -32,10 +32,16 @@ public final class BLineAutos {
       ConveyorSubsystem conveyor,
       IntakePivotSubsystem intake,
       boolean mirrored) {
-    return BLineCommands.sequence(
-        Commands.runOnce(intake::extendIntake, intake),
-        Commands.deferredProxy(
-            () -> buildTwoCycle(drive, shooter, conveyor, intake, mirrored)));
+    return Commands.parallel(
+            Commands.runOnce(
+                () -> {
+                  intake.extendIntake();
+                  intake.runRollers();
+                },
+                intake),
+            Commands.deferredProxy(
+                () -> buildTwoCycle(drive, shooter, conveyor, intake, mirrored)))
+        .finallyDo(interrupted -> intake.stopRollers());
   }
 
   private static Command buildTwoCycle(
@@ -66,8 +72,8 @@ public final class BLineAutos {
 
     return BLineCommands.sequence(
         firstCommand,
-        new ShootCommand(drive, shooter, conveyor, intake).withTimeout(SHOOT_SECONDS),
+        new ShootCommand(drive, shooter, conveyor, intake, SHOOT_FEED_SECONDS),
         secondCommand,
-        new ShootCommand(drive, shooter, conveyor, intake).withTimeout(SHOOT_SECONDS));
+        new ShootCommand(drive, shooter, conveyor, intake, SHOOT_FEED_SECONDS));
   }
 }

@@ -26,21 +26,33 @@ public class ShootCommand extends Command {
   private final ShooterSubsystem shooter;
   private final ConveyorSubsystem conveyor;
   private final IntakePivotSubsystem intake;
+  private final double feedDurationSeconds;
   private final Timer conveyorTimer = new Timer();
   private final PIDController aimController =
       new PIDController(ShooterConstants.kAimKp, 0.0, ShooterConstants.kAimKd);
   private boolean clearingIntake;
   private boolean intakeCleared;
+  private boolean feeding;
 
   public ShootCommand(
       Drive drive,
       ShooterSubsystem shooter,
       ConveyorSubsystem conveyor,
       IntakePivotSubsystem intake) {
+    this(drive, shooter, conveyor, intake, -1.0);
+  }
+
+  public ShootCommand(
+      Drive drive,
+      ShooterSubsystem shooter,
+      ConveyorSubsystem conveyor,
+      IntakePivotSubsystem intake,
+      double feedDurationSeconds) {
     this.drive = drive;
     this.shooter = shooter;
     this.conveyor = conveyor;
     this.intake = intake;
+    this.feedDurationSeconds = feedDurationSeconds;
 
     aimController.enableContinuousInput(-Math.PI, Math.PI);
     aimController.setTolerance(
@@ -52,10 +64,12 @@ public class ShootCommand extends Command {
   public void initialize() {
     aimController.reset();
     shooter.runShooter();
+    conveyor.stopConveyor();
     conveyorTimer.stop();
     conveyorTimer.reset();
     clearingIntake = false;
     intakeCleared = false;
+    feeding = false;
   }
 
   @Override
@@ -99,6 +113,10 @@ public class ShootCommand extends Command {
     boolean shooterReady = shooter.isAtTargetSpeed();
 
     if (shooterReady && angleReady) {
+      feeding = true;
+    }
+
+    if (feeding) {
       conveyor.runConveyor();
       conveyorTimer.start();
     } else {
@@ -116,6 +134,7 @@ public class ShootCommand extends Command {
     SmartDashboard.putBoolean("Shooting/Angle Ready", angleReady);
     SmartDashboard.putBoolean("Shooting/Shooter Ready", shooterReady);
     SmartDashboard.putBoolean("Shooting/Ready To Feed", shooterReady && angleReady);
+    SmartDashboard.putBoolean("Shooting/FeedingLatched", feeding);
     Logger.recordOutput("Shooting/ConveyorRunTimeSeconds", conveyorTimer.get());
     Logger.recordOutput("Shooting/IntakeClearing", clearingIntake);
     Logger.recordOutput("Shooting/IntakeClearComplete", intakeCleared);
@@ -132,7 +151,9 @@ public class ShootCommand extends Command {
 
   @Override
   public boolean isFinished() {
-    return false;
+    return feedDurationSeconds >= 0.0
+        && feeding
+        && conveyorTimer.hasElapsed(feedDurationSeconds);
   }
 
   private Translation2d getAllianceHubCenter() {

@@ -26,13 +26,16 @@ public final class Configs {
 
 
         static {
-            applyDefaultCurrentLimits(intakePivotMotorConfig);
             applyDefaultCurrentLimits(intakeMotorConfig);
+            intakeMotorConfig.CurrentLimits.SupplyCurrentLimit = 100;
+            intakeMotorConfig.CurrentLimits.StatorCurrentLimit = 140;
             intakePivotMotorConfig.Feedback.SensorToMechanismRatio =
                 Constants.IntakeConstants.kPivotGearRatio;
             intakePivotSlot0.GravityType = GravityTypeValue.Arm_Cosine;
             intakePivotSlot0.kG = 21.0;
             intakePivotSlot0.kS = 3.5;
+            intakePivotSlot0.kV = 0.0;
+            intakePivotSlot0.kA = 0.0;
             intakePivotSlot0.kP = 3700.0;
             intakePivotSlot0.kI = 0.0;
             intakePivotSlot0.kD = 300.0;
@@ -50,6 +53,8 @@ public final class Configs {
 
         static {
             applyDefaultCurrentLimits(rollerConfig);
+            rollerConfig.CurrentLimits.SupplyCurrentLimit = 100;
+            rollerConfig.CurrentLimits.StatorCurrentLimit = 150;
             // CTRE Phoenix 6 TorqueCurrentFOC flywheel example starting gains.
             shooterSlot0.kS = 4;
             shooterSlot0.kV = 0.012;

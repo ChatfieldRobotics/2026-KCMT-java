@@ -18,7 +18,8 @@ public class ConveyorSubsystem extends SubsystemBase {
   private final TalonFX frontRightFalcon = new TalonFX(CanConstants.kFrontRightFalcon);
   private final TalonFX backRightFalcon = new TalonFX(CanConstants.kBackRightFalcon);
 
-  private final VoltageOut voltageRequest = new VoltageOut(ConveyorConstants.kConveyorVoltage);
+  private final VoltageOut voltageRequest =
+      new VoltageOut(ConveyorConstants.kConveyorVoltage).withEnableFOC(true);
   private boolean running = false;
 
   public ConveyorSubsystem() {
@@ -41,10 +42,8 @@ public class ConveyorSubsystem extends SubsystemBase {
   }
 
   public void stopConveyor() {
-    if (running) {
-      frontLeftFalcon.stopMotor();
-      running = false;
-    }
+    frontLeftFalcon.stopMotor();
+    running = false;
   }
 
   private void configureMotor(TalonFX motor) {

@@ -7,14 +7,17 @@
 
 package frc.robot.commands;
 
+import frc.robot.Constants.ShooterConstants;
 import frc.robot.subsystems.drive.Drive;
 import java.text.DecimalFormat;
 import java.text.NumberFormat;
 import java.util.LinkedList;
 import java.util.List;
+import java.util.function.BooleanSupplier;
 import java.util.function.DoubleSupplier;
 import java.util.function.Supplier;
 import edu.wpi.first.math.MathUtil;
+import edu.wpi.first.math.controller.PIDController;
 import edu.wpi.first.math.controller.ProfiledPIDController;
 import edu.wpi.first.math.filter.SlewRateLimiter;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -29,9 +32,11 @@ import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
+import org.littletonrobotics.junction.Logger;
 
 public class DriveCommands {
   private static final double DEADBAND = 0.1;
+  private static final double SNAKE_TRANSLATION_DEADBAND = 0.35;
   private static final double ANGLE_KP = 5.0;
   private static final double ANGLE_KD = 0.4;
   private static final double ANGLE_MAX_VELOCITY = 8.0;
@@ -92,6 +97,76 @@ public class DriveCommands {
                   isFlipped
                       ? drive.getRotation().plus(new Rotation2d(Math.PI))
                       : drive.getRotation()));
+        },
+        drive);
+  }
+
+  /** Field-relative drive with an optional travel-direction heading controller. */
+  public static Command joystickDriveSnake(
+      Drive drive,
+      DoubleSupplier xSupplier,
+      DoubleSupplier ySupplier,
+      DoubleSupplier omegaSupplier,
+      BooleanSupplier snakeEnabledSupplier) {
+    PIDController snakeController =
+        new PIDController(ShooterConstants.kAimKp, 0.0, ShooterConstants.kAimKd);
+    snakeController.enableContinuousInput(-Math.PI, Math.PI);
+    boolean[] wasSnakeEnabled = {false};
+
+    return Commands.run(
+        () -> {
+          double xInput = xSupplier.getAsDouble();
+          double yInput = ySupplier.getAsDouble();
+          double translationMagnitude = Math.hypot(xInput, yInput);
+          Translation2d linearVelocity = getLinearVelocityFromJoysticks(xInput, yInput);
+          boolean snakeEnabled = snakeEnabledSupplier.getAsBoolean();
+          boolean isFlipped =
+              DriverStation.getAlliance().isPresent()
+                  && DriverStation.getAlliance().get() == Alliance.Red;
+
+          if (snakeEnabled && !wasSnakeEnabled[0]) {
+            snakeController.reset();
+          }
+          wasSnakeEnabled[0] = snakeEnabled;
+
+          double omega;
+          if (snakeEnabled) {
+            if (translationMagnitude >= SNAKE_TRANSLATION_DEADBAND) {
+              Rotation2d targetHeading =
+                  linearVelocity.getAngle().plus(isFlipped ? Rotation2d.kPi : Rotation2d.kZero);
+              omega =
+                  snakeController.calculate(
+                      drive.getRotation().getRadians(), targetHeading.getRadians());
+              omega =
+                  MathUtil.clamp(
+                      omega,
+                      -drive.getMaxAngularSpeedRadPerSec(),
+                      drive.getMaxAngularSpeedRadPerSec());
+              Logger.recordOutput("Drive/SnakeTargetHeadingDegrees", targetHeading.getDegrees());
+            } else {
+              omega = 0.0;
+            }
+          } else {
+            omega = MathUtil.applyDeadband(omegaSupplier.getAsDouble(), DEADBAND);
+            omega =
+                Math.copySign(omega * omega, omega) * drive.getMaxAngularSpeedRadPerSec();
+          }
+
+          ChassisSpeeds speeds =
+              new ChassisSpeeds(
+                  linearVelocity.getX() * drive.getMaxLinearSpeedMetersPerSec(),
+                  linearVelocity.getY() * drive.getMaxLinearSpeedMetersPerSec(),
+                  omega);
+          drive.runVelocity(
+              ChassisSpeeds.fromFieldRelativeSpeeds(
+                  speeds,
+                  isFlipped
+                      ? drive.getRotation().plus(Rotation2d.kPi)
+                      : drive.getRotation()));
+          Logger.recordOutput("Drive/SnakeModeEnabled", snakeEnabled);
+          Logger.recordOutput(
+              "Drive/SnakeHeadingActive",
+              snakeEnabled && translationMagnitude >= SNAKE_TRANSLATION_DEADBAND);
         },
         drive);
   }

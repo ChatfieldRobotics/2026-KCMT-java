@@ -27,7 +27,10 @@ import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.GenericHID;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.XboxController;
+import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
@@ -49,6 +52,7 @@ public class RobotContainer {
 
   // Controller
   private final CommandXboxController controller = new CommandXboxController(0);
+  private boolean snakeModeEnabled = false;
 
   // Dashboard inputs
   private final LoggedDashboardChooser<Command> autoChooser;
@@ -144,11 +148,23 @@ public class RobotContainer {
   private void configureButtonBindings() {
     // Default command, normal field-relative drive
     drive.setDefaultCommand(
-        DriveCommands.joystickDrive(
+        DriveCommands.joystickDriveSnake(
             drive,
             () -> -controller.getLeftY(),
             () -> -controller.getLeftX(),
-            () -> -controller.getRightX()));
+            () -> -controller.getRightX(),
+            () -> snakeModeEnabled));
+
+    // Toggle Snake Mode; it takes over rotation and points +X along the travel direction.
+    SmartDashboard.putBoolean("Drive/Snake Mode Enabled", snakeModeEnabled);
+    controller
+        .rightBumper()
+        .onTrue(
+            Commands.runOnce(
+                () -> {
+                  snakeModeEnabled = !snakeModeEnabled;
+                  SmartDashboard.putBoolean("Drive/Snake Mode Enabled", snakeModeEnabled);
+                }));
 
     // Lock to 0° when A button is held
     controller
@@ -166,19 +182,26 @@ public class RobotContainer {
     // Aim the robot, spin up the shooter, and feed only when both are ready.
     controller.rightTrigger().whileTrue(new ShootCommand(drive, shooter, conveyor, intake));
 
-    // Toggle intake extension and rollers when the left trigger is pressed.
-    controller.leftTrigger().onTrue(intake.toggleIntake());
+    // Toggle intake deployment with the bumper and rollers with the trigger.
+    controller.leftBumper().onTrue(intake.toggleIntake());
+    controller.leftTrigger().onTrue(intake.toggleRollers());
 
     // Reset gyro to 0° when B button is pressed
     controller
         .b()
         .onTrue(
-            Commands.runOnce(
-                    () ->
-                        drive.setPose(
-                            new Pose2d(drive.getPose().getTranslation(), Rotation2d.kZero)),
-                    drive)
+            Commands.runOnce(this::resetDriveDirection, drive)
                 .ignoringDisable(true));
+  }
+
+  private void resetDriveDirection() {
+    snakeModeEnabled = false;
+    SmartDashboard.putBoolean("Drive/Snake Mode Enabled", false);
+    Rotation2d driverForward =
+        DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
+            ? Rotation2d.kPi
+            : Rotation2d.kZero;
+    drive.setPose(new Pose2d(drive.getPose().getTranslation(), driverForward));
   }
 
   /**

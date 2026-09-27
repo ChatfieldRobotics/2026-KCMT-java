@@ -49,7 +49,7 @@ public final class Constants {
 
   public static class ShooterConstants {
     // Top-left is the leader and runs in the negative direction.
-    public static final double kShooterVelocityRps = -10;
+    public static final double kShooterVelocityRps = -85;
     public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
     public static final double kMaximumAimErrorDegrees = 3.0;
     public static final double kAimKp = 8.0;
@@ -112,13 +112,13 @@ public final class Constants {
     public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
     public static final double kExtendedPositionRotations = 115.0 / 360.0;
     public static final double kRetractedPositionRotations = 0.0;
-    public static final double kPivotPositionToleranceRotations = 2.0 / 360.0;
+    public static final double kPivotPositionToleranceRotations = 0.25 / 360.0;
     public static final double kAssetPivotXMeters = 0.276371;
     public static final double kAssetPivotYMeters = 0.0;
     public static final double kAssetPivotZMeters = 0.1796;
     public static final double kSimPivotVelocityRotationsPerSecond = 0.5;
     // Left is leader. Positive matches the tested physical directions from the right-leader setup.
-    public static final double kRollerVoltage = 12.0;
+    public static final double kRollerVoltage = 12;
   }
 
   public static class FieldConstants {
