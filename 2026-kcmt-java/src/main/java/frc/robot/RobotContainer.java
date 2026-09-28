@@ -200,18 +200,8 @@ public class RobotContainer {
     controller
         .b()
         .onTrue(
-            Commands.runOnce(this::resetDriveDirection, drive)
+            Commands.runOnce(drive::resetDriveDirection, drive)
                 .ignoringDisable(true));
-  }
-
-  private void resetDriveDirection() {
-    snakeModeEnabled = false;
-    SmartDashboard.putBoolean("Drive/Snake Mode Enabled", false);
-    Rotation2d driverForward =
-        DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
-            ? Rotation2d.kPi
-            : Rotation2d.kZero;
-    drive.setPose(new Pose2d(drive.getPose().getTranslation(), driverForward));
   }
 
   /**
