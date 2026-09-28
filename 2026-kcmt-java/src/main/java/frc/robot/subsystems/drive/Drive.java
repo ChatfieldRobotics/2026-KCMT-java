@@ -283,14 +283,12 @@ public class Drive extends SubsystemBase {
   }
 
   /*Sets the forward direction on the robot based on what side you're on */
-  private void resetDriveDirection() {
-    snakeModeEnabled = false;
-    SmartDashboard.putBoolean("Drive/Snake Mode Enabled", false);
+  public void resetDriveDirection() {
     Rotation2d driverForward =
         DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
             ? Rotation2d.kPi
             : Rotation2d.kZero;
-    drive.setPose(new Pose2d(drive.getPose().getTranslation(), driverForward));
+    this.setPose(new Pose2d(this.getPose().getTranslation(), driverForward));
   }
 
   /** Adds a new timestamped vision measurement. */

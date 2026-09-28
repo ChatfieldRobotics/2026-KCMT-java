@@ -200,8 +200,14 @@ public class RobotContainer {
     controller
         .b()
         .onTrue(
-            Commands.runOnce(drive::resetDriveDirection, drive)
+            Commands.runOnce(
+                () -> {
+                    snakeModeEnabled = false;
+                    SmartDashboard.putBoolean("Drive/Snake Mode Enabled", false);
+                    drive.resetDriveDirection();
+                }, drive)
                 .ignoringDisable(true));
+  
   }
 
   /**
