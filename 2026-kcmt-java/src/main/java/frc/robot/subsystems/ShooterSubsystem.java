@@ -1,151 +1,137 @@
 package frc.robot.subsystems;
 
+import com.ctre.phoenix6.configs.CurrentLimitsConfigs;
+import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.VelocityTorqueCurrentFOC;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.math.MathUtil;
-import edu.wpi.first.wpilibj.RobotBase;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
-import edu.wpi.first.wpilibj2.command.Command;
-import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.ShooterConfigs;
 import frc.robot.Constants.CanConstants;
 import frc.robot.Constants.ShooterConstants;
+import frc.robot.util.TunableNumber;
 import org.littletonrobotics.junction.Logger;
 
-/** Controls the four Kraken X60 shooter motors as one flywheel group. */
+/** Controls the four shooter motors as one velocity-controlled flywheel. */
 public class ShooterSubsystem extends SubsystemBase {
-  private final TalonFX shooterTopLeft = new TalonFX(CanConstants.kShooterTopLeft);
-  private final TalonFX shooterBottomLeft = new TalonFX(CanConstants.kShooterBottomLeft);
-  private final TalonFX shooterBottomRight = new TalonFX(CanConstants.kShooterBottomRight);
-  private final TalonFX shooterTopRight = new TalonFX(CanConstants.kShooterTopRight);
+  private final TalonFX leader = new TalonFX(CanConstants.kShooterTopLeft);
+  private final TalonFX[] motors = {
+    leader,
+    new TalonFX(CanConstants.kShooterBottomLeft),
+    new TalonFX(CanConstants.kShooterBottomRight),
+    new TalonFX(CanConstants.kShooterTopRight)
+  };
+  private final VelocityTorqueCurrentFOC velocityRequest = new VelocityTorqueCurrentFOC(0.0);
+  private final Slot0Configs gains = ShooterConfigs.shooterSlot0;
+  private final CurrentLimitsConfigs limits = ShooterConfigs.rollerConfig.CurrentLimits;
 
-  private final VelocityTorqueCurrentFOC velocityRequest =
-      new VelocityTorqueCurrentFOC(ShooterConstants.kShooterVelocityRps);
-  private final Follower leftFollowerRequest =
-      new Follower(CanConstants.kShooterTopLeft, MotorAlignmentValue.Aligned);
-  private final Follower rightFollowerRequest =
-      new Follower(CanConstants.kShooterTopLeft, MotorAlignmentValue.Opposed);
-  private double targetRps = ShooterConstants.kShooterVelocityRps;
-  private double kS = ShooterConfigs.shooterSlot0.kS;
-  private double kV = ShooterConfigs.shooterSlot0.kV;
-  private double kP = ShooterConfigs.shooterSlot0.kP;
-  private double kI = ShooterConfigs.shooterSlot0.kI;
-  private double kD = ShooterConfigs.shooterSlot0.kD;
-  private boolean running = false;
-  private double simulatedVelocityRps = 0.0;
+  private final TunableNumber targetRps = tune("Target RPS", ShooterConstants.kShooterVelocityRps);
+  private final TunableNumber kS = tune("TorqueCurrentFOC/kS", gains.kS);
+  private final TunableNumber kV = tune("TorqueCurrentFOC/kV", gains.kV);
+  private final TunableNumber kP = tune("TorqueCurrentFOC/kP", gains.kP);
+  private final TunableNumber kI = tune("TorqueCurrentFOC/kI", gains.kI);
+  private final TunableNumber kD = tune("TorqueCurrentFOC/kD", gains.kD);
+  private final TunableNumber readyTolerance = tune(
+      "Ready Tolerance RPS", ShooterConstants.kMinimumAcceptableClosedLoopErrorRps);
+  private final TunableNumber statorLimit = tune("Current Limits/Stator Amps", limits.StatorCurrentLimit);
+  private final TunableNumber supplyLimit = tune("Current Limits/Supply Amps", limits.SupplyCurrentLimit);
+  private final TunableNumber supplyLowerLimit = tune(
+      "Current Limits/Supply Lower Amps", limits.SupplyCurrentLowerLimit);
+  private final TunableNumber supplyLowerTime = tune(
+      "Current Limits/Supply Lower Time Seconds", limits.SupplyCurrentLowerTime);
+
+  private boolean running;
 
   public ShooterSubsystem() {
-    configureMotor(shooterTopLeft);
-    configureMotor(shooterBottomLeft);
-    configureMotor(shooterBottomRight);
-    configureMotor(shooterTopRight);
-
-    shooterBottomLeft.setControl(leftFollowerRequest);
-    shooterBottomRight.setControl(rightFollowerRequest);
-    shooterTopRight.setControl(rightFollowerRequest);
-
-    publishConstants();
+    for (TalonFX motor : motors) {
+      motor.getConfigurator().apply(ShooterConfigs.rollerConfig);
+      motor.setNeutralMode(NeutralModeValue.Coast);
+    }
+    motors[1].setControl(new Follower(leader.getDeviceID(), MotorAlignmentValue.Aligned));
+    motors[2].setControl(new Follower(leader.getDeviceID(), MotorAlignmentValue.Opposed));
+    motors[3].setControl(new Follower(leader.getDeviceID(), MotorAlignmentValue.Opposed));
   }
 
-  private void configureMotor(TalonFX motor) {
-    motor.getConfigurator().apply(ShooterConfigs.rollerConfig);
-    motor.setNeutralMode(NeutralModeValue.Coast);
+  private TunableNumber tune(String name, double value) {
+    return new TunableNumber("Shooter/" + name, value);
   }
 
-  private void publishConstants() {
-    SmartDashboard.putNumber("Shooter/Target RPS", ShooterConstants.kShooterVelocityRps);
-    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kS", ShooterConfigs.shooterSlot0.kS);
-    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kV", ShooterConfigs.shooterSlot0.kV);
-    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kP", ShooterConfigs.shooterSlot0.kP);
-    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kI", ShooterConfigs.shooterSlot0.kI);
-    SmartDashboard.putNumber("Shooter/TorqueCurrentFOC/kD", ShooterConfigs.shooterSlot0.kD);
-  }
-
-  /** Starts the top-left leader at -85 RPS. The other three motors follow it. */
   public void runShooter() {
     running = true;
-    shooterTopLeft.setControl(velocityRequest.withVelocity(targetRps));
+    commandVelocity();
   }
 
   public void stopShooter() {
     running = false;
-    shooterTopLeft.stopMotor();
+    leader.stopMotor();
   }
 
   public boolean isAtTargetSpeed() {
-    return running
-        && Math.abs(getVelocityRps() - targetRps)
-        <= ShooterConstants.kMinimumAcceptableClosedLoopErrorRps;
+    return running && Math.abs(getVelocityRps() - targetRps.get()) <= readyTolerance.get();
   }
 
-  public Command startShooter() {
-    return Commands.runOnce(this::runShooter, this);
+  public double getVelocityRps() {
+    return leader.getVelocity().getValueAsDouble();
   }
 
-  public Command disableShooter() {
-    return Commands.runOnce(this::stopShooter, this);
+  public double getVelocityErrorRps() {
+    return Math.abs(getVelocityRps() - targetRps.get());
   }
 
   @Override
   public void periodic() {
-    targetRps = SmartDashboard.getNumber("Shooter/Target RPS", targetRps);
+    updateTuning();
+    if (running) commandVelocity();
 
-    double newKS = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kS", kS);
-    double newKV = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kV", kV);
-    double newKP = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kP", kP);
-    double newKI = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kI", kI);
-    double newKD = SmartDashboard.getNumber("Shooter/TorqueCurrentFOC/kD", kD);
-    if (newKS != kS || newKV != kV || newKP != kP || newKI != kI || newKD != kD) {
-      kS = newKS;
-      kV = newKV;
-      kP = newKP;
-      kI = newKI;
-      kD = newKD;
-      ShooterConfigs.shooterSlot0.kS = kS;
-      ShooterConfigs.shooterSlot0.kV = kV;
-      ShooterConfigs.shooterSlot0.kP = kP;
-      ShooterConfigs.shooterSlot0.kI = kI;
-      ShooterConfigs.shooterSlot0.kD = kD;
-      shooterTopLeft.getConfigurator().apply(ShooterConfigs.shooterSlot0);
-      shooterBottomLeft.getConfigurator().apply(ShooterConfigs.shooterSlot0);
-      shooterBottomRight.getConfigurator().apply(ShooterConfigs.shooterSlot0);
-      shooterTopRight.getConfigurator().apply(ShooterConfigs.shooterSlot0);
-    }
-
-    if (running) {
-      shooterTopLeft.setControl(velocityRequest.withVelocity(targetRps));
-    }
-
-    if (RobotBase.isSimulation()) {
-      double simulatedTargetRps = running ? targetRps : 0.0;
-      double maximumStep = ShooterConstants.kSimShooterAccelerationRpsPerSecond * 0.02;
-      simulatedVelocityRps +=
-          MathUtil.clamp(
-              simulatedTargetRps - simulatedVelocityRps, -maximumStep, maximumStep);
-    }
-
-    double velocityRps = getVelocityRps();
-    boolean ready = isAtTargetSpeed();
-    SmartDashboard.putNumber("Shooter/Leader Velocity RPS", velocityRps);
+    double velocity = getVelocityRps();
+    SmartDashboard.putNumber("Shooter/Leader Velocity RPS", velocity);
+    SmartDashboard.putNumber("Shooter/Drum Velocity RPS", velocity / ShooterConstants.kMotorToDrumRatio);
     Logger.recordOutput("Shooter/Running", running);
-    Logger.recordOutput("Shooter/TargetRPS", targetRps);
-    Logger.recordOutput("Shooter/LeaderVelocityRPS", velocityRps);
-    Logger.recordOutput("Shooter/AtTargetSpeed", ready);
+    Logger.recordOutput("Shooter/TargetRPS", targetRps.get());
+    Logger.recordOutput("Shooter/LeaderVelocityRPS", velocity);
+    Logger.recordOutput("Shooter/DrumVelocityRPS", velocity / ShooterConstants.kMotorToDrumRatio);
+    Logger.recordOutput("Shooter/AtTargetSpeed", isAtTargetSpeed());
   }
 
-  /** Returns the measured (or simulated) leader velocity in rotations per second. */
-  public double getVelocityRps() {
-    return RobotBase.isSimulation()
-        ? simulatedVelocityRps
-        : shooterTopLeft.getVelocity().getValueAsDouble();
+  private void commandVelocity() {
+    leader.setControl(velocityRequest.withVelocity(targetRps.get()));
   }
 
-  /** Returns the absolute closed-loop velocity error in rotations per second. */
-  public double getVelocityErrorRps() {
-    return Math.abs(getVelocityRps() - targetRps);
+  private void updateTuning() {
+    TunableNumber.ifChanged(() -> {
+      gains.kS = kS.get(); gains.kV = kV.get(); gains.kP = kP.get();
+      gains.kI = kI.get(); gains.kD = kD.get();
+      applyToAll(gains);
+    }, kS, kV, kP, kI, kD);
+
+    TunableNumber.ifChanged(() -> {
+      limits.StatorCurrentLimit = statorLimit.get();
+      limits.SupplyCurrentLimit = supplyLimit.get();
+      limits.SupplyCurrentLowerLimit = supplyLowerLimit.get();
+      limits.SupplyCurrentLowerTime = supplyLowerTime.get();
+      applyToAll(limits);
+    }, statorLimit, supplyLimit, supplyLowerLimit, supplyLowerTime);
+  }
+
+  private void applyToAll(Slot0Configs config) {
+    for (TalonFX motor : motors) motor.getConfigurator().apply(config);
+  }
+
+  private void applyToAll(CurrentLimitsConfigs config) {
+    for (TalonFX motor : motors) motor.getConfigurator().apply(config);
+  }
+
+  record ModelInputs(
+      boolean running, double target, double kS, double kV, double kP, double kI, double kD,
+      double statorLimit, double supplyLimit, double supplyLowerLimit, double supplyLowerTime) {}
+
+  TalonFX getLeaderMotor() { return leader; }
+  ModelInputs getModelInputs() {
+    return new ModelInputs(
+        running, targetRps.get(), kS.get(), kV.get(), kP.get(), kI.get(), kD.get(),
+        statorLimit.get(), supplyLimit.get(), supplyLowerLimit.get(), supplyLowerTime.get());
   }
 }

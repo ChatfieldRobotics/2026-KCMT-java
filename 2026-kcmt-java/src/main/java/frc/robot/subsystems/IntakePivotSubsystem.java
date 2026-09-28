@@ -1,172 +1,182 @@
 package frc.robot.subsystems;
 
+import com.ctre.phoenix6.configs.MotionMagicConfigs;
+import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.MotionMagicTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.math.MathUtil;
 import edu.wpi.first.math.geometry.Pose3d;
 import edu.wpi.first.math.geometry.Rotation3d;
-import edu.wpi.first.wpilibj.RobotBase;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.IntakePivotConfigs;
 import frc.robot.Constants.CanConstants;
 import frc.robot.Constants.IntakeConstants;
+import frc.robot.util.TunableNumber;
 import org.littletonrobotics.junction.Logger;
 
+/** Controls the intake's retracted/extended pivot positions and paired rollers. */
 public class IntakePivotSubsystem extends SubsystemBase {
-  private final TalonFX intakePivot = new TalonFX(CanConstants.kIntakePivotKraken);
-  private final TalonFX leftIntakeRoller = new TalonFX(CanConstants.kLeftIntakeRoller);
-  private final TalonFX rightIntakeRoller = new TalonFX(CanConstants.kRightIntakeRoller);
+  private enum Position { RETRACTED, EXTENDED }
 
-  private final Follower rightRollerFollower =
-      new Follower(CanConstants.kLeftIntakeRoller, MotorAlignmentValue.Opposed);
+  private final TalonFX pivot = new TalonFX(CanConstants.kIntakePivotKraken);
+  private final TalonFX leftRoller = new TalonFX(CanConstants.kLeftIntakeRoller);
+  private final TalonFX rightRoller = new TalonFX(CanConstants.kRightIntakeRoller);
+  private final MotionMagicTorqueCurrentFOC positionRequest = new MotionMagicTorqueCurrentFOC(0.0);
+  private final Slot0Configs gains = IntakePivotConfigs.intakePivotSlot0;
+  private final MotionMagicConfigs motion = IntakePivotConfigs.motionMagicConfigs;
 
-  private boolean intakeExtended;
-  private double pivotTargetRotations;
-  private double simulatedPivotPositionRotations = IntakeConstants.kRetractedPositionRotations;
-  private double rollerCommandedVolts = 0.0;
-  private double kG = IntakePivotConfigs.intakePivotSlot0.kG;
-  private double kS = IntakePivotConfigs.intakePivotSlot0.kS;
-  private double kV = IntakePivotConfigs.intakePivotSlot0.kV;
-  private double kA = IntakePivotConfigs.intakePivotSlot0.kA;
-  private double kP = IntakePivotConfigs.intakePivotSlot0.kP;
-  private double kI = IntakePivotConfigs.intakePivotSlot0.kI;
-  private double kD = IntakePivotConfigs.intakePivotSlot0.kD;
+  private final TunableNumber kG = tune("kG", gains.kG);
+  private final TunableNumber kS = tune("kS", gains.kS);
+  private final TunableNumber kV = tune("kV", gains.kV);
+  private final TunableNumber kA = tune("kA", gains.kA);
+  private final TunableNumber kP = tune("kP", gains.kP);
+  private final TunableNumber kI = tune("kI", gains.kI);
+  private final TunableNumber kD = tune("kD", gains.kD);
+  private final TunableNumber retracted = tune(
+      "Retracted Position Rotations", IntakeConstants.kRetractedPositionRotations);
+  private final TunableNumber extended = tune(
+      "Extended Position Rotations", IntakeConstants.kExtendedPositionRotations);
+  private final TunableNumber cruiseVelocity = tune(
+      "MotionMagic Cruise Velocity RPS", motion.MotionMagicCruiseVelocity);
+  private final TunableNumber acceleration = tune(
+      "MotionMagic Acceleration RPS2", motion.MotionMagicAcceleration);
+  private final TunableNumber jerk = tune("MotionMagic Jerk RPS3", motion.MotionMagicJerk);
+
+  private Position targetPosition;
+  private double rollerVolts;
 
   public IntakePivotSubsystem() {
-    intakePivot.setNeutralMode(NeutralModeValue.Coast);
-    leftIntakeRoller.setNeutralMode(NeutralModeValue.Coast);
-    rightIntakeRoller.setNeutralMode(NeutralModeValue.Coast);
+    pivot.getConfigurator().apply(IntakePivotConfigs.intakePivotMotorConfig);
+    leftRoller.getConfigurator().apply(IntakePivotConfigs.intakeMotorConfig);
+    rightRoller.getConfigurator().apply(IntakePivotConfigs.intakeMotorConfig);
+    pivot.setNeutralMode(NeutralModeValue.Coast);
+    leftRoller.setNeutralMode(NeutralModeValue.Coast);
+    rightRoller.setNeutralMode(NeutralModeValue.Coast);
+    rightRoller.setControl(
+        new Follower(CanConstants.kLeftIntakeRoller, MotorAlignmentValue.Opposed));
 
-    intakePivot.getConfigurator().apply(IntakePivotConfigs.intakePivotMotorConfig);
-    leftIntakeRoller.getConfigurator().apply(IntakePivotConfigs.intakeMotorConfig);
-    rightIntakeRoller.getConfigurator().apply(IntakePivotConfigs.intakeMotorConfig);
-
-    // The TalonFX integrated sensor retains its position across code deploys and enable/disable.
-    // It resets when the motor controller loses power, so do not overwrite it during startup.
-    double rememberedPosition = getPivotPositionRotations();
-    pivotTargetRotations = rememberedPosition;
-    intakeExtended =
-        Math.abs(rememberedPosition - IntakeConstants.kExtendedPositionRotations)
-            < Math.abs(rememberedPosition - IntakeConstants.kRetractedPositionRotations);
-    rightIntakeRoller.setControl(rightRollerFollower);
-
-    SmartDashboard.putNumber("Intake/Pivot/kG", kG);
-    SmartDashboard.putNumber("Intake/Pivot/kS", kS);
-    SmartDashboard.putNumber("Intake/Pivot/kV", kV);
-    SmartDashboard.putNumber("Intake/Pivot/kA", kA);
-    SmartDashboard.putNumber("Intake/Pivot/kP", kP);
-    SmartDashboard.putNumber("Intake/Pivot/kI", kI);
-    SmartDashboard.putNumber("Intake/Pivot/kD", kD);
+    double position = getPivotPosition();
+    targetPosition = Math.abs(position - extended.get()) < Math.abs(position - retracted.get())
+        ? Position.EXTENDED
+        : Position.RETRACTED;
   }
 
-  /** Toggles between retracted/stopped and extended/intaking. */
+  private TunableNumber tune(String name, double value) {
+    return new TunableNumber("Intake/Pivot/" + name, value);
+  }
+
   public Command toggleIntake() {
     return Commands.runOnce(
-        () -> {
-          if (intakeExtended) {
-            retractIntake();
-          } else {
-            extendIntake();
-          }
-        },
+        () -> setPosition(targetPosition == Position.EXTENDED
+            ? Position.RETRACTED : Position.EXTENDED),
         this);
   }
 
-  /** Toggles the intake rollers on or off. */
   public Command toggleRollers() {
-    return Commands.runOnce(
-        () -> {
-          if (rollerCommandedVolts == 0.0) {
-            runRollers();
-          } else {
-            stopRollers();
-          }
-        },
-        this);
+    return Commands.runOnce(() -> {
+      if (rollerVolts == 0.0) runRollers();
+      else stopRollers();
+    }, this);
   }
 
-  /** Extends the intake pivot. */
   public void extendIntake() {
-    intakeExtended = true;
-    pivotTargetRotations = IntakeConstants.kExtendedPositionRotations;
-    intakePivot.setControl(
-        new MotionMagicTorqueCurrentFOC(pivotTargetRotations));
+    setPosition(Position.EXTENDED);
   }
 
-  /** Retracts the intake pivot. */
   public void retractIntake() {
-    intakeExtended = false;
-    pivotTargetRotations = IntakeConstants.kRetractedPositionRotations;
-    intakePivot.setControl(
-        new MotionMagicTorqueCurrentFOC(pivotTargetRotations));
+    setPosition(Position.RETRACTED);
   }
 
-  /** Raises the intake to 45 degrees as the first stage of hopper agitation. */
-  public void raiseIntakeForAgitation() {
-    intakeExtended = false;
-    pivotTargetRotations = IntakeConstants.kAgitationPositionRotations;
-    intakePivot.setControl(
-        new MotionMagicTorqueCurrentFOC(pivotTargetRotations));
+  private void setPosition(Position position) {
+    targetPosition = position;
+    commandPivot();
   }
 
   public void runRollers() {
-    rollerCommandedVolts = IntakeConstants.kRollerVoltage;
-    leftIntakeRoller.setControl(new VoltageOut(rollerCommandedVolts).withEnableFOC(true));
+    rollerVolts = IntakeConstants.kRollerVoltage;
+    leftRoller.setControl(new VoltageOut(rollerVolts).withEnableFOC(true));
   }
 
   public void stopRollers() {
-    rollerCommandedVolts = 0.0;
-    leftIntakeRoller.stopMotor();
+    rollerVolts = 0.0;
+    leftRoller.stopMotor();
   }
 
-  /** Returns whether the pivot has reached its retracted position. */
   public boolean isRetracted() {
-    return Math.abs(getPivotPositionRotations() - IntakeConstants.kRetractedPositionRotations)
+    return Math.abs(getPivotPosition() - retracted.get())
         <= IntakeConstants.kPivotPositionToleranceRotations;
   }
 
   @Override
   public void periodic() {
-    updatePivotGains();
+    updateTuning();
+    commandPivot();
+    double target = getTargetPosition();
+    logState(target);
+  }
 
-    if (RobotBase.isSimulation()) {
-      double maximumStep = IntakeConstants.kSimPivotVelocityRotationsPerSecond * 0.02;
-      simulatedPivotPositionRotations +=
-          MathUtil.clamp(
-              pivotTargetRotations - simulatedPivotPositionRotations,
-              -maximumStep,
-              maximumStep);
-    }
+  private void updateTuning() {
+    TunableNumber.ifChanged(() -> {
+      gains.kG = kG.get(); gains.kS = kS.get(); gains.kV = kV.get(); gains.kA = kA.get();
+      gains.kP = kP.get(); gains.kI = kI.get(); gains.kD = kD.get();
+      pivot.getConfigurator().apply(gains);
+    }, kG, kS, kV, kA, kP, kI, kD);
 
-    double pivotPositionRotations = getPivotPositionRotations();
-    Logger.recordOutput("Intake/Extended", intakeExtended);
-    Logger.recordOutput("Intake/PivotPositionRotations", pivotPositionRotations);
-    Logger.recordOutput("Intake/PivotTargetRotations", pivotTargetRotations);
-    Logger.recordOutput("Intake/Pivot/MeasuredPositionRotations", pivotPositionRotations);
-    Logger.recordOutput("Intake/Pivot/RequestedPositionRotations", pivotTargetRotations);
-    Logger.recordOutput("Intake/Pivot/Gains/kG", kG);
-    Logger.recordOutput("Intake/Pivot/Gains/kS", kS);
-    Logger.recordOutput("Intake/Pivot/Gains/kV", kV);
-    Logger.recordOutput("Intake/Pivot/Gains/kA", kA);
-    Logger.recordOutput("Intake/Pivot/Gains/kP", kP);
-    Logger.recordOutput("Intake/Pivot/Gains/kI", kI);
-    Logger.recordOutput("Intake/Pivot/Gains/kD", kD);
-    Logger.recordOutput("Intake/RollerLeftCommandedVolts", rollerCommandedVolts);
-    Logger.recordOutput("Intake/RollerRightCommandedVolts", -rollerCommandedVolts);
+    TunableNumber.ifChanged(() -> {
+      gains.GravityArmPositionOffset = 0.5 - extended.get();
+      pivot.getConfigurator().apply(gains);
+    }, extended);
 
-    // The component model was exported with the intake extended, so zero rotation represents the
-    // extended state. Component 1 is fixed and remains at the robot origin.
-    double intakeAngleFromAssetDefaultRadians =
-        (pivotPositionRotations - IntakeConstants.kExtendedPositionRotations)
-            * 2.0
-            * Math.PI;
+    TunableNumber.ifChanged(() -> {
+      motion.MotionMagicCruiseVelocity = cruiseVelocity.get();
+      motion.MotionMagicAcceleration = acceleration.get();
+      motion.MotionMagicJerk = jerk.get();
+      pivot.getConfigurator().apply(motion);
+    }, cruiseVelocity, acceleration, jerk);
+  }
+
+  private void commandPivot() {
+    pivot.setControl(positionRequest.withPosition(getTargetPosition()));
+  }
+
+  double getTargetPosition() {
+    return targetPosition == Position.EXTENDED ? extended.get() : retracted.get();
+  }
+
+  private double getPivotPosition() {
+    return pivot.getPosition().getValueAsDouble();
+  }
+
+  TalonFX getPivotMotor() {
+    return pivot;
+  }
+
+  double getCruiseVelocity() {
+    return cruiseVelocity.get();
+  }
+
+  double getAcceleration() {
+    return acceleration.get();
+  }
+
+  double getJerk() {
+    return jerk.get();
+  }
+
+  private void logState(double target) {
+    double position = getPivotPosition();
+    Logger.recordOutput("Intake/Extended", targetPosition == Position.EXTENDED);
+    Logger.recordOutput("Intake/PivotPositionRotations", position);
+    Logger.recordOutput("Intake/PivotTargetRotations", target);
+    Logger.recordOutput("Intake/RollerLeftCommandedVolts", rollerVolts);
+    Logger.recordOutput("Intake/RollerRightCommandedVolts", -rollerVolts);
+
+    double assetAngle = (position - extended.get()) * 2.0 * Math.PI;
     Logger.recordOutput(
         "Mechanisms/ComponentPoses",
         new Pose3d[] {
@@ -174,58 +184,8 @@ public class IntakePivotSubsystem extends SubsystemBase {
               IntakeConstants.kAssetPivotXMeters,
               IntakeConstants.kAssetPivotYMeters,
               IntakeConstants.kAssetPivotZMeters,
-              new Rotation3d(0.0, intakeAngleFromAssetDefaultRadians, 0.0)),
+              new Rotation3d(0.0, assetAngle, 0.0)),
           Pose3d.kZero
         });
-  }
-
-  private void updatePivotGains() {
-    double newKG = SmartDashboard.getNumber("Intake/Pivot/kG", kG);
-    double newKS = SmartDashboard.getNumber("Intake/Pivot/kS", kS);
-    double newKV = SmartDashboard.getNumber("Intake/Pivot/kV", kV);
-    double newKA = SmartDashboard.getNumber("Intake/Pivot/kA", kA);
-    double newKP = SmartDashboard.getNumber("Intake/Pivot/kP", kP);
-    double newKI = SmartDashboard.getNumber("Intake/Pivot/kI", kI);
-    double newKD = SmartDashboard.getNumber("Intake/Pivot/kD", kD);
-
-    if (newKG != kG
-        || newKS != kS
-        || newKV != kV
-        || newKA != kA
-        || newKP != kP
-        || newKI != kI
-        || newKD != kD) {
-      kG = newKG;
-      kS = newKS;
-      kV = newKV;
-      kA = newKA;
-      kP = newKP;
-      kI = newKI;
-      kD = newKD;
-
-      IntakePivotConfigs.intakePivotSlot0.kG = kG;
-      IntakePivotConfigs.intakePivotSlot0.kS = kS;
-      IntakePivotConfigs.intakePivotSlot0.kV = kV;
-      IntakePivotConfigs.intakePivotSlot0.kA = kA;
-      IntakePivotConfigs.intakePivotSlot0.kP = kP;
-      IntakePivotConfigs.intakePivotSlot0.kI = kI;
-      IntakePivotConfigs.intakePivotSlot0.kD = kD;
-      intakePivot.getConfigurator().apply(IntakePivotConfigs.intakePivotSlot0);
-
-      // Republish the accepted values so NT clients show exactly what is active.
-      SmartDashboard.putNumber("Intake/Pivot/kG", kG);
-      SmartDashboard.putNumber("Intake/Pivot/kS", kS);
-      SmartDashboard.putNumber("Intake/Pivot/kV", kV);
-      SmartDashboard.putNumber("Intake/Pivot/kA", kA);
-      SmartDashboard.putNumber("Intake/Pivot/kP", kP);
-      SmartDashboard.putNumber("Intake/Pivot/kI", kI);
-      SmartDashboard.putNumber("Intake/Pivot/kD", kD);
-    }
-  }
-
-  private double getPivotPositionRotations() {
-    return RobotBase.isSimulation()
-        ? simulatedPivotPositionRotations
-        : intakePivot.getPosition().getValueAsDouble();
   }
 }

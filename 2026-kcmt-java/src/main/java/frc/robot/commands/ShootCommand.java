@@ -28,22 +28,13 @@ public class ShootCommand extends Command {
   private final IntakePivotSubsystem intake;
   private final double feedDurationSeconds;
   private final double readyTimeoutSeconds;
-  private final boolean finishWhenHopperEmpty;
   private final Timer conveyorTimer = new Timer();
   private final Timer readyTimer = new Timer();
-  private final Timer fuelQuietTimer = new Timer();
   private final PIDController aimController =
       new PIDController(ShooterConstants.kAimKp, 0.0, ShooterConstants.kAimKd);
   private boolean clearingIntake;
   private boolean intakeCleared;
-  private boolean intakeRaised;
   private boolean feeding;
-  private boolean sawFuelDisturbance;
-  private final double[] fuelErrorHistory =
-      new double[ShooterConstants.kFuelDisturbanceWindowSamples];
-  private int fuelErrorHistoryIndex;
-  private int fuelErrorHistoryCount;
-  private double fuelErrorRiseRps;
   private boolean xModeLatched;
   private Rotation2d previousTargetHeading = Rotation2d.kZero;
   private Translation2d previousPoseTranslation = Translation2d.kZero;
@@ -53,7 +44,7 @@ public class ShootCommand extends Command {
       ShooterSubsystem shooter,
       ConveyorSubsystem conveyor,
       IntakePivotSubsystem intake) {
-    this(drive, shooter, conveyor, intake, -1.0, -1.0, false);
+    this(drive, shooter, conveyor, intake, -1.0, -1.0);
   }
 
   public ShootCommand(
@@ -62,7 +53,7 @@ public class ShootCommand extends Command {
       ConveyorSubsystem conveyor,
       IntakePivotSubsystem intake,
       double feedDurationSeconds) {
-    this(drive, shooter, conveyor, intake, feedDurationSeconds, -1.0, false);
+    this(drive, shooter, conveyor, intake, feedDurationSeconds, -1.0);
   }
 
   /**
@@ -80,31 +71,12 @@ public class ShootCommand extends Command {
       IntakePivotSubsystem intake,
       double feedDurationSeconds,
       double readyTimeoutSeconds) {
-    this(
-        drive,
-        shooter,
-        conveyor,
-        intake,
-        feedDurationSeconds,
-        readyTimeoutSeconds,
-        false);
-  }
-
-  public ShootCommand(
-      Drive drive,
-      ShooterSubsystem shooter,
-      ConveyorSubsystem conveyor,
-      IntakePivotSubsystem intake,
-      double feedDurationSeconds,
-      double readyTimeoutSeconds,
-      boolean finishWhenHopperEmpty) {
     this.drive = drive;
     this.shooter = shooter;
     this.conveyor = conveyor;
     this.intake = intake;
     this.feedDurationSeconds = feedDurationSeconds;
     this.readyTimeoutSeconds = readyTimeoutSeconds;
-    this.finishWhenHopperEmpty = finishWhenHopperEmpty;
 
     aimController.enableContinuousInput(-Math.PI, Math.PI);
     aimController.setTolerance(
@@ -120,16 +92,9 @@ public class ShootCommand extends Command {
     conveyorTimer.stop();
     conveyorTimer.reset();
     readyTimer.restart();
-    fuelQuietTimer.stop();
-    fuelQuietTimer.reset();
     clearingIntake = false;
     intakeCleared = false;
-    intakeRaised = false;
     feeding = false;
-    sawFuelDisturbance = false;
-    fuelErrorHistoryIndex = 0;
-    fuelErrorHistoryCount = 0;
-    fuelErrorRiseRps = 0.0;
     xModeLatched = false;
     previousTargetHeading = drive.getPose().getRotation();
     previousPoseTranslation = drive.getPose().getTranslation();
@@ -142,11 +107,6 @@ public class ShootCommand extends Command {
       clearingIntake = false;
       intakeCleared = true;
     } else {
-      if (!intakeRaised
-          && conveyorTimer.hasElapsed(ShooterConstants.kIntakeRaiseDelaySeconds)) {
-        intake.raiseIntakeForAgitation();
-        intakeRaised = true;
-      }
       if (!intakeCleared
           && !clearingIntake
           && conveyorTimer.hasElapsed(ShooterConstants.kIntakeClearDelaySeconds)) {
@@ -194,30 +154,13 @@ public class ShootCommand extends Command {
 
     boolean shooterReady = shooter.isAtTargetSpeed();
 
-    if (shooterReady && feedAngleReady) {
+    if (!feeding && shooterReady && feedAngleReady) {
       feeding = true;
     }
 
     if (feeding) {
       conveyor.runConveyor();
       conveyorTimer.start();
-      double velocityErrorRps = shooter.getVelocityErrorRps();
-      boolean historyReady = fuelErrorHistoryCount == fuelErrorHistory.length;
-      fuelErrorRiseRps =
-          historyReady ? velocityErrorRps - fuelErrorHistory[fuelErrorHistoryIndex] : 0.0;
-      fuelErrorHistory[fuelErrorHistoryIndex] = velocityErrorRps;
-      fuelErrorHistoryIndex = (fuelErrorHistoryIndex + 1) % fuelErrorHistory.length;
-      fuelErrorHistoryCount = Math.min(fuelErrorHistoryCount + 1, fuelErrorHistory.length);
-      boolean fuelDisturbance =
-          historyReady
-              && fuelErrorRiseRps >= ShooterConstants.kFuelDisturbanceErrorRiseRps;
-      if (fuelDisturbance) {
-        sawFuelDisturbance = true;
-        fuelQuietTimer.stop();
-        fuelQuietTimer.reset();
-      } else if (sawFuelDisturbance) {
-        fuelQuietTimer.start();
-      }
     } else {
       conveyor.stopConveyor();
       conveyorTimer.stop();
@@ -236,16 +179,12 @@ public class ShootCommand extends Command {
     SmartDashboard.putBoolean("Shooting/FeedingLatched", feeding);
     Logger.recordOutput("Shooting/ConveyorRunTimeSeconds", conveyorTimer.get());
     Logger.recordOutput("Shooting/FuelVelocityErrorRPS", shooter.getVelocityErrorRps());
-    Logger.recordOutput("Shooting/FuelErrorRiseRPS", fuelErrorRiseRps);
-    Logger.recordOutput("Shooting/SawFuelDisturbance", sawFuelDisturbance);
-    Logger.recordOutput("Shooting/FuelQuietTimeSeconds", fuelQuietTimer.get());
     Logger.recordOutput("Shooting/ReadyWaitTimeSeconds", readyTimer.get());
     Logger.recordOutput(
         "Shooting/ReadyWaitTimedOut",
         !feeding && readyTimeoutSeconds >= 0.0 && readyTimer.hasElapsed(readyTimeoutSeconds));
     Logger.recordOutput("Shooting/IntakeClearing", clearingIntake);
     Logger.recordOutput("Shooting/IntakeClearComplete", intakeCleared);
-    Logger.recordOutput("Shooting/IntakeRaised", intakeRaised);
     Logger.recordOutput("Shooting/HubBearingDegrees", hubBearing.getDegrees());
     Logger.recordOutput("Shooting/TargetHeadingDegrees", targetHeading.getDegrees());
     Logger.recordOutput("Shooting/RobotHeadingDegrees", robotPose.getRotation().getDegrees());
@@ -264,7 +203,6 @@ public class ShootCommand extends Command {
   public void end(boolean interrupted) {
     conveyorTimer.stop();
     readyTimer.stop();
-    fuelQuietTimer.stop();
     conveyor.stopConveyor();
     shooter.stopShooter();
     intake.extendIntake();
@@ -277,15 +215,6 @@ public class ShootCommand extends Command {
       return false;
     }
     if (feeding) {
-      boolean hopperEmpty =
-          finishWhenHopperEmpty
-              && sawFuelDisturbance
-              && conveyorTimer.hasElapsed(
-                  ShooterConstants.kMinimumEmptyDetectionFeedSeconds)
-              && fuelQuietTimer.hasElapsed(ShooterConstants.kFuelEmptyQuietSeconds);
-      if (hopperEmpty) {
-        return true;
-      }
       return conveyorTimer.hasElapsed(feedDurationSeconds);
     }
     return readyTimeoutSeconds >= 0.0 && readyTimer.hasElapsed(readyTimeoutSeconds);

@@ -21,7 +21,9 @@ import frc.robot.subsystems.VisionSubsystem;
 import frc.robot.subsystems.VisionSubsystem.CameraConfig;
 import frc.robot.subsystems.ConveyorSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
+import frc.robot.subsystems.ShooterSim;
 import frc.robot.subsystems.IntakePivotSubsystem;
+import frc.robot.subsystems.IntakePivotSim;
 
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import edu.wpi.first.math.geometry.Pose2d;
@@ -46,9 +48,17 @@ public class RobotContainer {
   // Subsystems
   private final Drive drive;
   private final VisionSubsystem vision;
-  private final ShooterSubsystem shooter = new ShooterSubsystem();
   private final ConveyorSubsystem conveyor = new ConveyorSubsystem();
+  private final ShooterSubsystem shooter = new ShooterSubsystem();
+  @SuppressWarnings("unused")
+  private final ShooterSim shooterSimulation =
+      Constants.currentMode == Constants.Mode.SIM
+          ? new ShooterSim(shooter, conveyor::isRunning)
+          : null;
   private final IntakePivotSubsystem intake = new IntakePivotSubsystem();
+  @SuppressWarnings("unused")
+  private final IntakePivotSim intakeSimulation =
+      Constants.currentMode == Constants.Mode.SIM ? new IntakePivotSim(intake) : null;
 
   // Controller
   private final CommandXboxController controller = new CommandXboxController(0);

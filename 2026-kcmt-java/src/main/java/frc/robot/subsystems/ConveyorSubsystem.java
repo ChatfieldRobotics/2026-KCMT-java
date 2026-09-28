@@ -46,6 +46,10 @@ public class ConveyorSubsystem extends SubsystemBase {
     running = false;
   }
 
+  public boolean isRunning() {
+    return running;
+  }
+
   private void configureMotor(TalonFX motor) {
     motor.getConfigurator().apply(ConveyorConfigs.motorConfig);
     motor.setNeutralMode(NeutralModeValue.Coast);

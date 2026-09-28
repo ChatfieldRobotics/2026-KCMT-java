@@ -49,24 +49,37 @@ public final class Constants {
 
   public static class ShooterConstants {
     // Top-left is the leader and runs in the negative direction.
-    public static final double kShooterVelocityRps = -85;
+    // 41:24 reduction at the former 52:24 / 90 motor-RPS drum surface speed.
+    public static final double kShooterVelocityRps = -90.0 * 41.0 / 52.0;
     public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
     public static final double kMaximumAimErrorDegrees = 3.0;
     public static final double kAimXModeEnterErrorDegrees = 2.0;
     public static final double kAimXModeExitErrorDegrees = 4.0;
     public static final double kAimKp = 8.0;
     public static final double kAimKd = 0.4;
-    public static final double kIntakeRaiseDelaySeconds = 0.5;
     public static final double kIntakeClearDelaySeconds = 1.0;
-    public static final double kSimShooterAccelerationRpsPerSecond = 100.0;
-    // Sensorless hopper-empty detection. Fuel produces a sharp rise in velocity error; comparing
-    // samples about 60 ms apart rejects steady-state error from imperfect flywheel tuning.
-    public static final int kFuelDisturbanceWindowSamples = 3;
-    public static final double kFuelDisturbanceErrorRiseRps = 2.0;
-    // At roughly 30 fuel pieces/sec, 0.2 seconds represents about six missing pieces.
-    public static final double kMinimumEmptyDetectionFeedSeconds = 0.5;
-    public static final double kFuelEmptyQuietSeconds = 0.2;
-    public static final double kMaximumEmptyDetectionFeedSeconds = 2.0;
+    // Shooter physics simulation. A 52-tooth motor pulley drives a 24-tooth drum pulley; expressed
+    // in WPILib's motor-rotations-per-mechanism-rotation convention.
+    public static final int kSimMotorCount = 4;
+    public static final double kStatorCurrentLimitAmps = 150.0;
+    public static final double kSupplyCurrentLimitAmps = 100.0;
+    public static final double kSupplyCurrentLowerLimitAmps = 40.0;
+    public static final double kSupplyCurrentLowerTimeSeconds = 1.0;
+    public static final double kMotorToDrumRatio = 41.0 / 24.0;
+    public static final double kDrumRadiusMeters = Units.inchesToMeters(2.5);
+    public static final double kDrumMoiKgMetersSquared =
+        40.0 * 0.45359237 * Units.inchesToMeters(1.0) * Units.inchesToMeters(1.0);
+    public static final double kFuelDiameterMeters = Units.inchesToMeters(5.91);
+    public static final double kFuelMassKg = Units.lbsToKilograms(0.5);
+    public static final double kFuelPerSecond = 30.0;
+    // Fraction of drum energy loss that becomes fuel kinetic energy. Keep at 1.0 for the ideal
+    // model; reduce as losses from compression, heat, sound, and slip are characterized.
+    public static final double kSimShootingEfficiency = 1.0;
+    // Uniform-sphere approximation. Under complete backspin, the fuel surface opposite the drum is
+    // stationary, so center speed is half drum surface speed and omega = v / fuel radius.
+    public static final double kFuelMoiFactor = 2.0 / 5.0;
+    public static final double kSimRecoveryToleranceDrumRps = 0.1;
+    public static final double kAutoShootSeconds = 2.0;
     public static final double kMovingFeedTailSeconds = 0.2;
   }
 
@@ -134,14 +147,14 @@ public final class Constants {
 
   public static class IntakeConstants {
     public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
+    // The retracted hard stop is zeroed before each match. Gravity feedforward uses a separate
+    // Slot0 arm-position offset so the 115-degree extended pose is treated as horizontal.
     public static final double kExtendedPositionRotations = 115.0 / 360.0;
-    public static final double kAgitationPositionRotations = 45.0 / 360.0;
     public static final double kRetractedPositionRotations = 0.0;
     public static final double kPivotPositionToleranceRotations = 0.25 / 360.0;
     public static final double kAssetPivotXMeters = 0.276371;
     public static final double kAssetPivotYMeters = 0.0;
     public static final double kAssetPivotZMeters = 0.1796;
-    public static final double kSimPivotVelocityRotationsPerSecond = 0.5;
     // Left is leader. Positive matches the tested physical directions from the right-leader setup.
     public static final double kRollerVoltage = 12;
   }

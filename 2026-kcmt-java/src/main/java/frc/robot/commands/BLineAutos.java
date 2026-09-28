@@ -87,9 +87,8 @@ public final class BLineAutos {
             shooter,
             conveyor,
             intake,
-            ShooterConstants.kMaximumEmptyDetectionFeedSeconds,
-            SHOOT_READY_TIMEOUT_SECONDS,
-            true),
+            ShooterConstants.kAutoShootSeconds,
+            SHOOT_READY_TIMEOUT_SECONDS),
         phase("SECOND_PATH"),
         Commands.parallel(
             withShooterSpinup(secondCommand, shooter),
@@ -101,9 +100,8 @@ public final class BLineAutos {
             shooter,
             conveyor,
             intake,
-            ShooterConstants.kMaximumEmptyDetectionFeedSeconds,
-            SHOOT_READY_TIMEOUT_SECONDS,
-            true),
+            ShooterConstants.kAutoShootSeconds,
+            SHOOT_READY_TIMEOUT_SECONDS),
         phase("THIRD_PATH"),
         Commands.parallel(
             thirdCommand,
