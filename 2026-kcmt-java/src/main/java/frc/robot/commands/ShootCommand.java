@@ -31,7 +31,7 @@ public class ShootCommand extends Command {
   private final Timer conveyorTimer = new Timer();
   private final Timer readyTimer = new Timer();
   private final PIDController aimController =
-      new PIDController(ShooterConstants.kAimKp, 0.0, ShooterConstants.kAimKd);
+      new PIDController(ShooterConstants.kAimKp, ShooterConstants.kAimKi, ShooterConstants.kAimKd);
   private boolean clearingIntake;
   private boolean intakeCleared;
   private boolean feeding;

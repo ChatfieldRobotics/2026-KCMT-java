@@ -56,6 +56,7 @@ public final class Constants {
     public static final double kAimXModeEnterErrorDegrees = 2.0;
     public static final double kAimXModeExitErrorDegrees = 4.0;
     public static final double kAimKp = 8.0;
+    public static final double kAimKi = 0.0;
     public static final double kAimKd = 0.4;
     public static final double kIntakeClearDelaySeconds = 1.0;
     // Shooter physics simulation. A 52-tooth motor pulley drives a 24-tooth drum pulley; expressed
