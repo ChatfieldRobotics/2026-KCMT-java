@@ -29,7 +29,7 @@ public final class Constants {
 
   
   
-  public static class CanConstants {
+  public static class CANConstants {
     // Conveyor motors
     public static final int kFrontLeftFalcon = 9;
     public static final int kBackLeftFalcon = 10;

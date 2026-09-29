@@ -10,19 +10,19 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.ShooterConfigs;
-import frc.robot.Constants.CanConstants;
+import frc.robot.Constants.CANConstants;
 import frc.robot.Constants.ShooterConstants;
 import frc.robot.util.TunableNumber;
 import org.littletonrobotics.junction.Logger;
 
 /** Controls the four shooter motors as one velocity-controlled flywheel. */
 public class ShooterSubsystem extends SubsystemBase {
-  private final TalonFX leader = new TalonFX(CanConstants.kShooterTopLeft);
+  private final TalonFX leader = new TalonFX(CANConstants.kShooterTopLeft);
   private final TalonFX[] motors = {
     leader,
-    new TalonFX(CanConstants.kShooterBottomLeft),
-    new TalonFX(CanConstants.kShooterBottomRight),
-    new TalonFX(CanConstants.kShooterTopRight)
+    new TalonFX(CANConstants.kShooterBottomLeft),
+    new TalonFX(CANConstants.kShooterBottomRight),
+    new TalonFX(CANConstants.kShooterTopRight)
   };
   private final VelocityTorqueCurrentFOC velocityRequest = new VelocityTorqueCurrentFOC(0.0);
   private final Slot0Configs gains = ShooterConfigs.shooterSlot0;
