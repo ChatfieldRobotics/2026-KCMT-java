@@ -41,12 +41,12 @@ public final class Configs {
             intakePivotSlot0.kS = 3.5;
             intakePivotSlot0.kV = 0.0;
             intakePivotSlot0.kA = 2.5;
-            intakePivotSlot0.kP = 1000.0;
+            intakePivotSlot0.kP = 3700;
             intakePivotSlot0.kI = 0.0;
-            intakePivotSlot0.kD = 100.0;
+            intakePivotSlot0.kD = 300;
 
             motionMagicConfigs.MotionMagicCruiseVelocity = 2.0;
-            motionMagicConfigs.MotionMagicAcceleration = 30.0;
+            motionMagicConfigs.MotionMagicAcceleration = 10;
             motionMagicConfigs.MotionMagicJerk = 300.0;
 
         }
@@ -66,13 +66,12 @@ public final class Configs {
                 Constants.ShooterConstants.kSupplyCurrentLowerTimeSeconds;
             rollerConfig.CurrentLimits.StatorCurrentLimit =
                 Constants.ShooterConstants.kStatorCurrentLimitAmps;
-            // CTRE Phoenix 6 TorqueCurrentFOC flywheel example starting gains.
+
             shooterSlot0.kS = 4;
             shooterSlot0.kV = 0.012;
             shooterSlot0.kA = 0.0;
-            // Starting gain for the 41:24 shooter with non-ideal fuel energy transfer. Adjustable
-            // live from SmartDashboard for real-robot validation.
-            shooterSlot0.kP = 200;
+
+            shooterSlot0.kP = 10000;
             shooterSlot0.kI = 0.0;
             shooterSlot0.kD = 0.0;
         }

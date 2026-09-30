@@ -77,13 +77,6 @@ public class IntakePivotSubsystem extends SubsystemBase {
         this);
   }
 
-  public Command toggleRollers() {
-    return Commands.runOnce(() -> {
-      if (rollerVolts == 0.0) runRollers();
-      else stopRollers();
-    }, this);
-  }
-
   public void extendIntake() {
     setPosition(Position.EXTENDED);
   }
@@ -95,6 +88,7 @@ public class IntakePivotSubsystem extends SubsystemBase {
   private void setPosition(Position position) {
     targetPosition = position;
     commandPivot();
+    synchronizeRollersWithPosition();
   }
 
   public void runRollers() {
@@ -116,8 +110,17 @@ public class IntakePivotSubsystem extends SubsystemBase {
   public void periodic() {
     updateTuning();
     commandPivot();
+    synchronizeRollersWithPosition();
     double target = getTargetPosition();
     logState(target);
+  }
+
+  private void synchronizeRollersWithPosition() {
+    if (targetPosition == Position.EXTENDED && rollerVolts == 0.0) {
+      runRollers();
+    } else if (targetPosition == Position.RETRACTED && rollerVolts != 0.0) {
+      stopRollers();
+    }
   }
 
   private void updateTuning() {

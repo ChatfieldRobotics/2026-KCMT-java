@@ -171,9 +171,20 @@ public class Drive extends SubsystemBase {
    * @param speeds Speeds in meters/sec
    */
   public void runVelocity(ChassisSpeeds speeds) {
+    runVelocity(speeds, Translation2d.kZero);
+  }
+
+  /**
+   * Runs the drive at the desired velocity about a specified point on the robot.
+   *
+   * @param speeds Speeds in meters/sec at the center of rotation
+   * @param centerOfRotation Robot-relative center of rotation
+   */
+  public void runVelocity(ChassisSpeeds speeds, Translation2d centerOfRotation) {
     // Calculate module setpoints
     ChassisSpeeds discreteSpeeds = ChassisSpeeds.discretize(speeds, 0.02);
-    SwerveModuleState[] setpointStates = kinematics.toSwerveModuleStates(discreteSpeeds);
+    SwerveModuleState[] setpointStates =
+        kinematics.toSwerveModuleStates(discreteSpeeds, centerOfRotation);
     SwerveDriveKinematics.desaturateWheelSpeeds(setpointStates, TunerConstants.kSpeedAt12Volts);
 
     // Log unoptimized setpoints and setpoint speeds

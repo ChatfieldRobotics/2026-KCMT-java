@@ -166,7 +166,10 @@ public class DriveCommands {
                   speeds,
                   isFlipped
                       ? drive.getRotation().plus(Rotation2d.kPi)
-                      : drive.getRotation()));
+                      : drive.getRotation()),
+              snakeEnabled
+                  ? new Translation2d(DriveConstants.kSnakePivotXMeters, 0.0)
+                  : Translation2d.kZero);
           Logger.recordOutput("Drive/SnakeModeEnabled", snakeEnabled);
           Logger.recordOutput(
               "Drive/SnakeHeadingActive",

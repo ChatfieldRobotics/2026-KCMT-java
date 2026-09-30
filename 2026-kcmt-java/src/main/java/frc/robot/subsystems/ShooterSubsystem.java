@@ -17,6 +17,8 @@ import org.littletonrobotics.junction.Logger;
 
 /** Controls the four shooter motors as one velocity-controlled flywheel. */
 public class ShooterSubsystem extends SubsystemBase {
+  private static final String[] MOTOR_NAMES = {"TopLeft", "BottomLeft", "BottomRight", "TopRight"};
+
   private final TalonFX leader = new TalonFX(CanConstants.kShooterTopLeft);
   private final TalonFX[] motors = {
     leader,
@@ -44,6 +46,7 @@ public class ShooterSubsystem extends SubsystemBase {
       "Current Limits/Supply Lower Time Seconds", limits.SupplyCurrentLowerTime);
 
   private boolean running;
+  private double commandedRps = ShooterConstants.kShooterVelocityRps;
 
   public ShooterSubsystem() {
     for (TalonFX motor : motors) {
@@ -60,7 +63,12 @@ public class ShooterSubsystem extends SubsystemBase {
   }
 
   public void runShooter() {
+    runShooter(targetRps.get());
+  }
+
+  public void runShooter(double velocityRps) {
     running = true;
+    commandedRps = velocityRps;
     commandVelocity();
   }
 
@@ -70,7 +78,7 @@ public class ShooterSubsystem extends SubsystemBase {
   }
 
   public boolean isAtTargetSpeed() {
-    return running && Math.abs(getVelocityRps() - targetRps.get()) <= readyTolerance.get();
+    return running && Math.abs(getVelocityRps() - commandedRps) <= readyTolerance.get();
   }
 
   public double getVelocityRps() {
@@ -78,7 +86,7 @@ public class ShooterSubsystem extends SubsystemBase {
   }
 
   public double getVelocityErrorRps() {
-    return Math.abs(getVelocityRps() - targetRps.get());
+    return Math.abs(getVelocityRps() - commandedRps);
   }
 
   @Override
@@ -90,14 +98,29 @@ public class ShooterSubsystem extends SubsystemBase {
     SmartDashboard.putNumber("Shooter/Leader Velocity RPS", velocity);
     SmartDashboard.putNumber("Shooter/Drum Velocity RPS", velocity / ShooterConstants.kMotorToDrumRatio);
     Logger.recordOutput("Shooter/Running", running);
-    Logger.recordOutput("Shooter/TargetRPS", targetRps.get());
+    Logger.recordOutput("Shooter/TargetRPS", commandedRps);
     Logger.recordOutput("Shooter/LeaderVelocityRPS", velocity);
     Logger.recordOutput("Shooter/DrumVelocityRPS", velocity / ShooterConstants.kMotorToDrumRatio);
     Logger.recordOutput("Shooter/AtTargetSpeed", isAtTargetSpeed());
+
+    double totalStatorCurrentAmps = 0.0;
+    double totalSupplyCurrentAmps = 0.0;
+    for (int i = 0; i < motors.length; i++) {
+      double statorCurrentAmps = motors[i].getStatorCurrent().getValueAsDouble();
+      double supplyCurrentAmps = motors[i].getSupplyCurrent().getValueAsDouble();
+      Logger.recordOutput(
+          "Shooter/Current/" + MOTOR_NAMES[i] + "/StatorAmps", statorCurrentAmps);
+      Logger.recordOutput(
+          "Shooter/Current/" + MOTOR_NAMES[i] + "/SupplyAmps", supplyCurrentAmps);
+      totalStatorCurrentAmps += statorCurrentAmps;
+      totalSupplyCurrentAmps += supplyCurrentAmps;
+    }
+    Logger.recordOutput("Shooter/Current/TotalStatorAmps", totalStatorCurrentAmps);
+    Logger.recordOutput("Shooter/Current/TotalSupplyAmps", totalSupplyCurrentAmps);
   }
 
   private void commandVelocity() {
-    leader.setControl(velocityRequest.withVelocity(targetRps.get()));
+    leader.setControl(velocityRequest.withVelocity(commandedRps));
   }
 
   private void updateTuning() {
@@ -131,7 +154,7 @@ public class ShooterSubsystem extends SubsystemBase {
   TalonFX getLeaderMotor() { return leader; }
   ModelInputs getModelInputs() {
     return new ModelInputs(
-        running, targetRps.get(), kS.get(), kV.get(), kP.get(), kI.get(), kD.get(),
+        running, commandedRps, kS.get(), kV.get(), kP.get(), kI.get(), kD.get(),
         statorLimit.get(), supplyLimit.get(), supplyLowerLimit.get(), supplyLowerTime.get());
   }
 }

@@ -192,9 +192,8 @@ public class RobotContainer {
     // Aim the robot, spin up the shooter, and feed only when both are ready.
     controller.rightTrigger().whileTrue(new ShootCommand(drive, shooter, conveyor, intake));
 
-    // Toggle intake deployment with the bumper and rollers with the trigger.
+    // The rollers automatically run whenever the intake is deployed.
     controller.leftBumper().onTrue(intake.toggleIntake());
-    controller.leftTrigger().onTrue(intake.toggleRollers());
 
     // Reset gyro to 0° when B button is pressed
     controller

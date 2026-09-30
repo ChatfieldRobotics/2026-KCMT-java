@@ -57,7 +57,7 @@ public final class Constants {
     public static final double kAimXModeExitErrorDegrees = 4.0;
     public static final double kAimKp = 8.0;
     public static final double kAimKd = 0.4;
-    public static final double kIntakeClearDelaySeconds = 1.0;
+    public static final double kIntakeClearDelaySeconds = 1.5;
     // Shooter physics simulation. A 52-tooth motor pulley drives a 24-tooth drum pulley; expressed
     // in WPILib's motor-rotations-per-mechanism-rotation convention.
     public static final int kSimMotorCount = 4;
@@ -130,10 +130,10 @@ public final class Constants {
     // Conservative PhotonVision starting point between 1678's 0.3 m-per-meter translation
     // model and 6328's distance-squared/tag-count model. Repeated observations can still recover
     // from large disturbances without letting each individual frame shake the estimated pose.
-    public static final double LINEAR_STD_DEV_BASELINE_METERS = 0.05;
-    // Multi-tag heading only. This is 10x more conservative than 6328's 0.03 coefficient;
-    // single-tag observations never correct heading.
-    public static final double MULTITAG_ANGULAR_STD_DEV_BASELINE_RADIANS = 0.15;
+    public static final double LINEAR_STD_DEV_BASELINE_METERS = 0.04;
+    // Multi-tag heading only. This keeps vision less sensitive than the original 0.03 coefficient
+    // while giving it enough authority to correct a poorly zeroed gyro.
+    public static final double MULTITAG_ANGULAR_STD_DEV_BASELINE_RADIANS = 0.075;
     public static final double[] CAMERA_STD_DEV_FACTORS = {1.0, 1.0, 1.0};
   }
 
@@ -143,6 +143,8 @@ public final class Constants {
     public static final double kSnakeKp = 3.0;
     public static final double kSnakeKd = 0.0;
     public static final double kSnakeMaxAngularSpeedRadPerSec = 4.0;
+    // Intake-side center of rotation, approximately 16 inches forward of robot center.
+    public static final double kSnakePivotXMeters = 0.4;
   }
 
   public static class IntakeConstants {
@@ -170,6 +172,19 @@ public final class Constants {
         new Translation2d(
             kFieldLengthMeters - kHubDistanceFromAllianceWallMeters,
             kFieldWidthMeters / 2.0);
+  }
+
+  public static class PassConstants {
+    public static final double kCornerOffsetMeters = 1.0;
+    public static final int kBlueTrenchTagNear = 17;
+    public static final int kBlueTrenchTagFar = 28;
+    public static final int kRedTrenchTagNear = 1;
+    public static final int kRedTrenchTagFar = 7;
+    // Tune these two distances; shooter speed follows the line between their RPS values.
+    public static final double kMinDistanceMeters = 2.0;
+    public static final double kMaxDistanceMeters = 8.0;
+    public static final double kMinShooterRps = 50.0;
+    public static final double kMaxShooterRps = 80.0;
   }
 
   public static class AutoConstants {

@@ -12,7 +12,9 @@ import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Timer;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
+import frc.robot.Constants;
 import frc.robot.Constants.FieldConstants;
+import frc.robot.Constants.PassConstants;
 import frc.robot.Constants.ShooterConstants;
 import frc.robot.subsystems.ConveyorSubsystem;
 import frc.robot.subsystems.IntakePivotSubsystem;
@@ -116,10 +118,14 @@ public class ShootCommand extends Command {
     }
 
     Pose2d robotPose = drive.getPose();
-    Translation2d hubCenter = getAllianceHubCenter();
-    Translation2d robotToHub = hubCenter.minus(robotPose.getTranslation());
-    Rotation2d hubBearing = robotToHub.getAngle();
-    Rotation2d targetHeading = hubBearing.plus(Rotation2d.kPi);
+    Alliance alliance = DriverStation.getAlliance().orElse(Alliance.Blue);
+    boolean passing = shouldPass(robotPose.getX(), alliance);
+    Translation2d target = passing ? getPassTarget(robotPose, alliance) : getAllianceHubCenter();
+    Translation2d robotToTarget = target.minus(robotPose.getTranslation());
+    Rotation2d targetBearing = robotToTarget.getAngle();
+    Rotation2d targetHeading = targetBearing.plus(Rotation2d.kPi);
+    if (passing) shooter.runShooter(getPassRps(robotToTarget.getNorm()));
+    else shooter.runShooter();
     double angularVelocity =
         aimController.calculate(
             robotPose.getRotation().getRadians(), targetHeading.getRadians());
@@ -166,10 +172,10 @@ public class ShootCommand extends Command {
       conveyorTimer.stop();
     }
 
-    SmartDashboard.putNumber("Shooting/Hub X Meters", hubCenter.getX());
-    SmartDashboard.putNumber("Shooting/Hub Y Meters", hubCenter.getY());
-    SmartDashboard.putNumber("Shooting/Hub Distance Meters", robotToHub.getNorm());
-    SmartDashboard.putNumber("Shooting/Hub Bearing Degrees", hubBearing.getDegrees());
+    SmartDashboard.putBoolean("Shooting/Passing", passing);
+    SmartDashboard.putNumber("Shooting/Target X Meters", target.getX());
+    SmartDashboard.putNumber("Shooting/Target Y Meters", target.getY());
+    SmartDashboard.putNumber("Shooting/Target Distance Meters", robotToTarget.getNorm());
     SmartDashboard.putNumber("Shooting/Target Heading Degrees", targetHeading.getDegrees());
     SmartDashboard.putNumber(
         "Shooting/Aim Error Degrees", Units.radiansToDegrees(angleErrorRadians));
@@ -185,7 +191,8 @@ public class ShootCommand extends Command {
         !feeding && readyTimeoutSeconds >= 0.0 && readyTimer.hasElapsed(readyTimeoutSeconds));
     Logger.recordOutput("Shooting/IntakeClearing", clearingIntake);
     Logger.recordOutput("Shooting/IntakeClearComplete", intakeCleared);
-    Logger.recordOutput("Shooting/HubBearingDegrees", hubBearing.getDegrees());
+    Logger.recordOutput("Shooting/Passing", passing);
+    Logger.recordOutput("Shooting/TargetBearingDegrees", targetBearing.getDegrees());
     Logger.recordOutput("Shooting/TargetHeadingDegrees", targetHeading.getDegrees());
     Logger.recordOutput("Shooting/RobotHeadingDegrees", robotPose.getRotation().getDegrees());
     Logger.recordOutput("Shooting/AimErrorDegrees", Units.radiansToDegrees(angleErrorRadians));
@@ -224,5 +231,39 @@ public class ShootCommand extends Command {
     return DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
         ? FieldConstants.kRedHubCenter
         : FieldConstants.kBlueHubCenter;
+  }
+
+  private boolean shouldPass(double robotX, Alliance alliance) {
+    int nearTag = alliance == Alliance.Red
+        ? PassConstants.kRedTrenchTagNear : PassConstants.kBlueTrenchTagNear;
+    int farTag = alliance == Alliance.Red
+        ? PassConstants.kRedTrenchTagFar : PassConstants.kBlueTrenchTagFar;
+    double trenchX = (getTagX(nearTag) + getTagX(farTag)) / 2.0;
+    return alliance == Alliance.Red ? robotX < trenchX : robotX > trenchX;
+  }
+
+  private double getTagX(int id) {
+    return Constants.VisionConstants.APRIL_TAG_LAYOUT.getTagPose(id).orElseThrow().getX();
+  }
+
+  private Translation2d getPassTarget(Pose2d pose, Alliance alliance) {
+    double offset = PassConstants.kCornerOffsetMeters;
+    double x = alliance == Alliance.Red ? FieldConstants.kFieldLengthMeters - offset : offset;
+    double y = pose.getY() < FieldConstants.kFieldWidthMeters / 2.0
+        ? offset : FieldConstants.kFieldWidthMeters - offset;
+    return new Translation2d(x, y);
+  }
+
+  private double getPassRps(double distanceMeters) {
+    double t = MathUtil.clamp(
+        MathUtil.inverseInterpolate(
+            PassConstants.kMinDistanceMeters,
+            PassConstants.kMaxDistanceMeters,
+            distanceMeters),
+        0.0,
+        1.0);
+    double rps = MathUtil.interpolate(
+        PassConstants.kMinShooterRps, PassConstants.kMaxShooterRps, t);
+    return Math.copySign(rps, ShooterConstants.kShooterVelocityRps);
   }
 }
