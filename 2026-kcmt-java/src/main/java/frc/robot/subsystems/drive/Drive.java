@@ -33,6 +33,7 @@ import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.wpilibj.Alert;
 import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
@@ -291,6 +292,15 @@ public class Drive extends SubsystemBase {
   /** Resets the current odometry pose. */
   public void setPose(Pose2d pose) {
     poseEstimator.resetPosition(rawGyroRotation, getModulePositions(), pose);
+  }
+
+  /*Sets the forward direction on the robot based on what side you're on */
+  public void resetDriveDirection() {
+    Rotation2d driverForward =
+        DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
+            ? Rotation2d.kPi
+            : Rotation2d.kZero;
+    this.setPose(new Pose2d(this.getPose().getTranslation(), driverForward));
   }
 
   /** Adds a new timestamped vision measurement. */

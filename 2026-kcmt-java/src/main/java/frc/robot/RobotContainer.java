@@ -26,11 +26,8 @@ import frc.robot.subsystems.IntakePivotSubsystem;
 import frc.robot.subsystems.IntakePivotSim;
 
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
-import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.wpilibj.GenericHID;
-import edu.wpi.first.wpilibj.DriverStation;
-import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
@@ -47,6 +44,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 public class RobotContainer {
   // Subsystems
   private final Drive drive;
+  @SuppressWarnings("Unused")
   private final VisionSubsystem vision;
   private final ConveyorSubsystem conveyor = new ConveyorSubsystem();
   private final ShooterSubsystem shooter = new ShooterSubsystem();
@@ -199,18 +197,14 @@ public class RobotContainer {
     controller
         .b()
         .onTrue(
-            Commands.runOnce(this::resetDriveDirection, drive)
+            Commands.runOnce(
+                () -> {
+                    snakeModeEnabled = false;
+                    SmartDashboard.putBoolean("Drive/Snake Mode Enabled", false);
+                    drive.resetDriveDirection();
+                }, drive)
                 .ignoringDisable(true));
-  }
-
-  private void resetDriveDirection() {
-    snakeModeEnabled = false;
-    SmartDashboard.putBoolean("Drive/Snake Mode Enabled", false);
-    Rotation2d driverForward =
-        DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
-            ? Rotation2d.kPi
-            : Rotation2d.kZero;
-    drive.setPose(new Pose2d(drive.getPose().getTranslation(), driverForward));
+  
   }
 
   /**

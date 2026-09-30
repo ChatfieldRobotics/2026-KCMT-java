@@ -14,7 +14,7 @@ import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.IntakePivotConfigs;
-import frc.robot.Constants.CanConstants;
+import frc.robot.Constants.CANConstants;
 import frc.robot.Constants.IntakeConstants;
 import frc.robot.util.TunableNumber;
 import org.littletonrobotics.junction.Logger;
@@ -23,9 +23,9 @@ import org.littletonrobotics.junction.Logger;
 public class IntakePivotSubsystem extends SubsystemBase {
   private enum Position { RETRACTED, EXTENDED }
 
-  private final TalonFX pivot = new TalonFX(CanConstants.kIntakePivotKraken);
-  private final TalonFX leftRoller = new TalonFX(CanConstants.kLeftIntakeRoller);
-  private final TalonFX rightRoller = new TalonFX(CanConstants.kRightIntakeRoller);
+  private final TalonFX pivot = new TalonFX(CANConstants.kIntakePivotKraken);
+  private final TalonFX leftRoller = new TalonFX(CANConstants.kLeftIntakeRoller);
+  private final TalonFX rightRoller = new TalonFX(CANConstants.kRightIntakeRoller);
   private final MotionMagicTorqueCurrentFOC positionRequest = new MotionMagicTorqueCurrentFOC(0.0);
   private final Slot0Configs gains = IntakePivotConfigs.intakePivotSlot0;
   private final MotionMagicConfigs motion = IntakePivotConfigs.motionMagicConfigs;
@@ -58,7 +58,7 @@ public class IntakePivotSubsystem extends SubsystemBase {
     leftRoller.setNeutralMode(NeutralModeValue.Coast);
     rightRoller.setNeutralMode(NeutralModeValue.Coast);
     rightRoller.setControl(
-        new Follower(CanConstants.kLeftIntakeRoller, MotorAlignmentValue.Opposed));
+        new Follower(CANConstants.kLeftIntakeRoller, MotorAlignmentValue.Opposed));
 
     double position = getPivotPosition();
     targetPosition = Math.abs(position - extended.get()) < Math.abs(position - retracted.get())

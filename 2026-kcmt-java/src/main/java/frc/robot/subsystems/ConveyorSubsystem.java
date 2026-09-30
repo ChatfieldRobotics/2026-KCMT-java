@@ -8,15 +8,15 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.ConveyorConfigs;
-import frc.robot.Constants.CanConstants;
+import frc.robot.Constants.CANConstants;
 import frc.robot.Constants.ConveyorConstants;
 
 /** Controls the four Falcon 500 conveyor motors. */
 public class ConveyorSubsystem extends SubsystemBase {
-  private final TalonFX frontLeftFalcon = new TalonFX(CanConstants.kFrontLeftFalcon);
-  private final TalonFX backLeftFalcon = new TalonFX(CanConstants.kBackLeftFalcon);
-  private final TalonFX frontRightFalcon = new TalonFX(CanConstants.kFrontRightFalcon);
-  private final TalonFX backRightFalcon = new TalonFX(CanConstants.kBackRightFalcon);
+  private final TalonFX frontLeftFalcon = new TalonFX(CANConstants.kFrontLeftFalcon);
+  private final TalonFX backLeftFalcon = new TalonFX(CANConstants.kBackLeftFalcon);
+  private final TalonFX frontRightFalcon = new TalonFX(CANConstants.kFrontRightFalcon);
+  private final TalonFX backRightFalcon = new TalonFX(CANConstants.kBackRightFalcon);
 
   private final VoltageOut voltageRequest =
       new VoltageOut(ConveyorConstants.kConveyorVoltage).withEnableFOC(true);
@@ -29,11 +29,11 @@ public class ConveyorSubsystem extends SubsystemBase {
     configureMotor(backRightFalcon);
 
     backLeftFalcon.setControl(
-        new Follower(CanConstants.kFrontLeftFalcon, MotorAlignmentValue.Aligned));
+        new Follower(CANConstants.kFrontLeftFalcon, MotorAlignmentValue.Aligned));
     frontRightFalcon.setControl(
-        new Follower(CanConstants.kFrontLeftFalcon, MotorAlignmentValue.Opposed));
+        new Follower(CANConstants.kFrontLeftFalcon, MotorAlignmentValue.Opposed));
     backRightFalcon.setControl(
-        new Follower(CanConstants.kFrontLeftFalcon, MotorAlignmentValue.Opposed));
+        new Follower(CANConstants.kFrontLeftFalcon, MotorAlignmentValue.Opposed));
   }
 
   public void runConveyor() {
