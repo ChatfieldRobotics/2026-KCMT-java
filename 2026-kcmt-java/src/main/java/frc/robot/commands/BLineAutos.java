@@ -1,6 +1,7 @@
 package frc.robot.commands;
 
 import edu.wpi.first.math.controller.PIDController;
+import edu.wpi.first.math.kinematics.ChassisSpeeds;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import frc.robot.Constants.ShooterConstants;
@@ -20,6 +21,7 @@ public final class BLineAutos {
   private static final String THIRD_PATH = "left-two-cycle-third";
   private static final double SHOOT_READY_TIMEOUT_SECONDS = 2.0;
   private static final double SHOOTER_SPINUP_DISTANCE_METERS = 2.0;
+  private static final double AUTO_MAX_LINEAR_SPEED_METERS_PER_SECOND = 2.0;
 
   private BLineAutos() {}
 
@@ -65,7 +67,7 @@ public final class BLineAutos {
                 drive,
                 drive::getPose,
                 drive::getChassisSpeeds,
-                drive::runVelocity,
+                speeds -> drive.runVelocity(limitAutoLinearSpeed(speeds)),
                 new PIDController(5.0, 0.0, 0.0),
                 new PIDController(3.0, 0.0, 0.0),
                 new PIDController(2.0, 0.0, 0.0))
@@ -108,6 +110,20 @@ public final class BLineAutos {
             continueFeeding(
                 shooter, conveyor, intake, ShooterConstants.kMovingFeedTailSeconds)),
         phase("COMPLETE"));
+  }
+
+  /** Caps autonomous translation for testing without affecting teleop or angular velocity. */
+  static ChassisSpeeds limitAutoLinearSpeed(ChassisSpeeds speeds) {
+    double linearSpeed = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
+    if (linearSpeed <= AUTO_MAX_LINEAR_SPEED_METERS_PER_SECOND) {
+      return speeds;
+    }
+
+    double scale = AUTO_MAX_LINEAR_SPEED_METERS_PER_SECOND / linearSpeed;
+    return new ChassisSpeeds(
+        speeds.vxMetersPerSecond * scale,
+        speeds.vyMetersPerSecond * scale,
+        speeds.omegaRadiansPerSecond);
   }
 
   private static Command phase(String name) {

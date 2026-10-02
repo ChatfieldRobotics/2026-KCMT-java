@@ -51,7 +51,7 @@ public class RobotContainer {
   @SuppressWarnings("unused")
   private final ShooterSim shooterSimulation =
       Constants.currentMode == Constants.Mode.SIM
-          ? new ShooterSim(shooter, conveyor::isRunning)
+          ? new ShooterSim(shooter)
           : null;
   private final IntakePivotSubsystem intake = new IntakePivotSubsystem();
   @SuppressWarnings("unused")

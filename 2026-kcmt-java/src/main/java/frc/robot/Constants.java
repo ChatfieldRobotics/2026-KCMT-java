@@ -48,9 +48,8 @@ public final class Constants {
   }
 
   public static class ShooterConstants {
-    // Top-left is the leader and runs in the negative direction.
-    // 41:24 reduction at the former 52:24 / 90 motor-RPS drum surface speed.
-    public static final double kShooterVelocityRps = -90.0 * 41.0 / 52.0;
+  
+    public static final double kShooterVelocityRps = -55;
     public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
     public static final double kMaximumAimErrorDegrees = 3.0;
     public static final double kAimXModeEnterErrorDegrees = 2.0;
@@ -152,7 +151,7 @@ public final class Constants {
     public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
     // The retracted hard stop is zeroed before each match. Gravity feedforward uses a separate
     // Slot0 arm-position offset so the 115-degree extended pose is treated as horizontal.
-    public static final double kExtendedPositionRotations = 115.0 / 360.0;
+    public static final double kExtendedPositionRotations = 0.31;
     public static final double kRetractedPositionRotations = 0.0;
     public static final double kPivotPositionToleranceRotations = 0.25 / 360.0;
     public static final double kAssetPivotXMeters = 0.276371;

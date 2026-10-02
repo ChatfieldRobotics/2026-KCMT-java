@@ -147,14 +147,10 @@ public class ShooterSubsystem extends SubsystemBase {
     for (TalonFX motor : motors) motor.getConfigurator().apply(config);
   }
 
-  record ModelInputs(
-      boolean running, double target, double kS, double kV, double kP, double kI, double kD,
-      double statorLimit, double supplyLimit, double supplyLowerLimit, double supplyLowerTime) {}
+  record ModelInputs(boolean running, double target) {}
 
   TalonFX getLeaderMotor() { return leader; }
   ModelInputs getModelInputs() {
-    return new ModelInputs(
-        running, commandedRps, kS.get(), kV.get(), kP.get(), kI.get(), kD.get(),
-        statorLimit.get(), supplyLimit.get(), supplyLowerLimit.get(), supplyLowerTime.get());
+    return new ModelInputs(running, commandedRps);
   }
 }
