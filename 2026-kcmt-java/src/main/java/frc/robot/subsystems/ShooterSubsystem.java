@@ -30,7 +30,8 @@ public class ShooterSubsystem extends SubsystemBase {
   private final Slot0Configs gains = ShooterConfigs.shooterSlot0;
   private final CurrentLimitsConfigs limits = ShooterConfigs.rollerConfig.CurrentLimits;
 
-  private final TunableNumber targetRps = tune("Target RPS", ShooterConstants.kShooterVelocityRps);
+  private final TunableNumber targetRps =
+      new TunableNumber("Shooting/Tuning/Shooter RPS", ShooterConstants.kShooterVelocityRps);
   private final TunableNumber kS = tune("TorqueCurrentFOC/kS", gains.kS);
   private final TunableNumber kV = tune("TorqueCurrentFOC/kV", gains.kV);
   private final TunableNumber kP = tune("TorqueCurrentFOC/kP", gains.kP);
@@ -89,6 +90,16 @@ public class ShooterSubsystem extends SubsystemBase {
     return Math.abs(getVelocityRps() - commandedRps);
   }
 
+  /** Returns the active motor-speed setpoint for tuning and logging. */
+  public double getCommandedRps() {
+    return commandedRps;
+  }
+
+  /** Returns the live dashboard value used to tune hub shots. */
+  public double getTuningTargetRps() {
+    return targetRps.get();
+  }
+
   @Override
   public void periodic() {
     updateTuning();
@@ -97,6 +108,7 @@ public class ShooterSubsystem extends SubsystemBase {
     double velocity = getVelocityRps();
     SmartDashboard.putNumber("Shooter/Leader Velocity RPS", velocity);
     SmartDashboard.putNumber("Shooter/Drum Velocity RPS", velocity / ShooterConstants.kMotorToDrumRatio);
+    SmartDashboard.putNumber("Shooter/Commanded RPS", commandedRps);
     Logger.recordOutput("Shooter/Running", running);
     Logger.recordOutput("Shooter/TargetRPS", commandedRps);
     Logger.recordOutput("Shooter/LeaderVelocityRPS", velocity);

@@ -6,14 +6,14 @@ import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 public final class Configs {
     private static void applyDefaultCurrentLimits(TalonFXConfiguration config) {
-        config.CurrentLimits.StatorCurrentLimit = 120;
+        config.CurrentLimits.StatorCurrentLimit = 60;
         config.CurrentLimits.StatorCurrentLimitEnable = true;
-        config.CurrentLimits.SupplyCurrentLimit = 70;
+        config.CurrentLimits.SupplyCurrentLimit = 40;
         config.CurrentLimits.SupplyCurrentLimitEnable = true;
         config.CurrentLimits.SupplyCurrentLowerLimit = 40;
         config.CurrentLimits.SupplyCurrentLowerTime = 1.0;
-        config.TorqueCurrent.PeakForwardTorqueCurrent = 800;
-        config.TorqueCurrent.PeakReverseTorqueCurrent = -800;
+        config.TorqueCurrent.PeakForwardTorqueCurrent = 60;
+        config.TorqueCurrent.PeakReverseTorqueCurrent = -60;
     }
 
     public static final class IntakePivotConfigs {

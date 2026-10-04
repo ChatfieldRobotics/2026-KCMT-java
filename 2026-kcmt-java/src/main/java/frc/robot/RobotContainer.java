@@ -26,7 +26,10 @@ import frc.robot.subsystems.IntakePivotSubsystem;
 import frc.robot.subsystems.IntakePivotSim;
 
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
+import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.math.geometry.Rotation2d;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj.XboxController;
 import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
@@ -214,5 +217,21 @@ public class RobotContainer {
    */
   public Command getAutonomousCommand() {
     return autoChooser.get();
+  }
+
+  /** Publishes the paired hub-shot tuning values continuously, including while disabled. */
+  public void publishTuningTelemetry() {
+    Alliance alliance = DriverStation.getAlliance().orElse(Alliance.Blue);
+    var hubCenter =
+        alliance == Alliance.Red
+            ? Constants.FieldConstants.kRedHubCenter
+            : Constants.FieldConstants.kBlueHubCenter;
+    double distanceMeters = drive.getPose().getTranslation().getDistance(hubCenter);
+    double shooterRps = HubShotMap.getMotorRps(distanceMeters);
+
+    SmartDashboard.putNumber("Shooting/Tuning/Distance Meters", distanceMeters);
+    SmartDashboard.putNumber("Shooting/Tuning/Calculated Shooter RPS", shooterRps);
+    Logger.recordOutput("Shooting/Tuning/Distance Meters", distanceMeters);
+    Logger.recordOutput("Shooting/Tuning/Calculated Shooter RPS", shooterRps);
   }
 }

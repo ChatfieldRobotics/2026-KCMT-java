@@ -49,7 +49,7 @@ public final class Constants {
 
   public static class ShooterConstants {
   
-    public static final double kShooterVelocityRps = -55;
+    public static final double kShooterVelocityRps = -65;
     public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
     public static final double kMaximumAimErrorDegrees = 3.0;
     public static final double kAimXModeEnterErrorDegrees = 2.0;
@@ -61,8 +61,8 @@ public final class Constants {
     // Shooter physics simulation. A 52-tooth motor pulley drives a 24-tooth drum pulley; expressed
     // in WPILib's motor-rotations-per-mechanism-rotation convention.
     public static final int kSimMotorCount = 4;
-    public static final double kStatorCurrentLimitAmps = 150.0;
-    public static final double kSupplyCurrentLimitAmps = 100.0;
+    public static final double kStatorCurrentLimitAmps = 60.0;
+    public static final double kSupplyCurrentLimitAmps = 40.0;
     public static final double kSupplyCurrentLowerLimitAmps = 40.0;
     public static final double kSupplyCurrentLowerTimeSeconds = 1.0;
     public static final double kMotorToDrumRatio = 41.0 / 24.0;
@@ -151,7 +151,7 @@ public final class Constants {
     public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
     // The retracted hard stop is zeroed before each match. Gravity feedforward uses a separate
     // Slot0 arm-position offset so the 115-degree extended pose is treated as horizontal.
-    public static final double kExtendedPositionRotations = 0.31;
+    public static final double kExtendedPositionRotations = 0.314;
     public static final double kRetractedPositionRotations = 0.0;
     public static final double kPivotPositionToleranceRotations = 0.25 / 360.0;
     public static final double kAssetPivotXMeters = 0.276371;

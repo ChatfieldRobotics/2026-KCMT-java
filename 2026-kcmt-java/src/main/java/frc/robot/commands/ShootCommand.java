@@ -16,6 +16,7 @@ import frc.robot.Constants;
 import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.PassConstants;
 import frc.robot.Constants.ShooterConstants;
+import frc.robot.HubShotMap;
 import frc.robot.subsystems.ConveyorSubsystem;
 import frc.robot.subsystems.IntakePivotSubsystem;
 import frc.robot.subsystems.ShooterSubsystem;
@@ -122,10 +123,11 @@ public class ShootCommand extends Command {
     boolean passing = shouldPass(robotPose.getX(), alliance);
     Translation2d target = passing ? getPassTarget(robotPose, alliance) : getAllianceHubCenter();
     Translation2d robotToTarget = target.minus(robotPose.getTranslation());
+    double targetDistanceMeters = robotToTarget.getNorm();
     Rotation2d targetBearing = robotToTarget.getAngle();
     Rotation2d targetHeading = targetBearing.plus(Rotation2d.kPi);
-    if (passing) shooter.runShooter(getPassRps(robotToTarget.getNorm()));
-    else shooter.runShooter();
+    if (passing) shooter.runShooter(getPassRps(targetDistanceMeters));
+    else shooter.runShooter(HubShotMap.getMotorRps(targetDistanceMeters));
     double angularVelocity =
         aimController.calculate(
             robotPose.getRotation().getRadians(), targetHeading.getRadians());
@@ -175,7 +177,7 @@ public class ShootCommand extends Command {
     SmartDashboard.putBoolean("Shooting/Passing", passing);
     SmartDashboard.putNumber("Shooting/Target X Meters", target.getX());
     SmartDashboard.putNumber("Shooting/Target Y Meters", target.getY());
-    SmartDashboard.putNumber("Shooting/Target Distance Meters", robotToTarget.getNorm());
+    SmartDashboard.putNumber("Shooting/Target Distance Meters", targetDistanceMeters);
     SmartDashboard.putNumber("Shooting/Target Heading Degrees", targetHeading.getDegrees());
     SmartDashboard.putNumber(
         "Shooting/Aim Error Degrees", Units.radiansToDegrees(angleErrorRadians));
