@@ -10,7 +10,6 @@ import edu.wpi.first.math.util.Units;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.Timer;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import frc.robot.Constants;
 import frc.robot.Constants.FieldConstants;
@@ -25,6 +24,15 @@ import org.littletonrobotics.junction.Logger;
 
 /** Spins the shooter and feeds once the flywheel reaches its target speed. */
 public class ShootCommand extends Command {
+  private enum IntakeSequence {
+    WAITING,
+    AGITATING,
+    RETURNING_FROM_AGITATION,
+    RETRACTING,
+    RETURNING_FROM_RETRACTION,
+    COMPLETE
+  }
+
   private final Drive drive;
   private final ShooterSubsystem shooter;
   private final ConveyorSubsystem conveyor;
@@ -35,10 +43,8 @@ public class ShootCommand extends Command {
   private final Timer readyTimer = new Timer();
   private final PIDController aimController =
       new PIDController(ShooterConstants.kAimKp, ShooterConstants.kAimKi, ShooterConstants.kAimKd);
-  private boolean clearingIntake;
-  private boolean intakeCleared;
+  private IntakeSequence intakeSequence;
   private boolean feeding;
-  private boolean xModeLatched;
   private Rotation2d previousTargetHeading = Rotation2d.kZero;
   private Translation2d previousPoseTranslation = Translation2d.kZero;
 
@@ -90,32 +96,48 @@ public class ShootCommand extends Command {
   @Override
   public void initialize() {
     aimController.reset();
-    shooter.runShooter();
     conveyor.stopConveyor();
     conveyorTimer.stop();
     conveyorTimer.reset();
     readyTimer.restart();
-    clearingIntake = false;
-    intakeCleared = false;
+    intakeSequence = IntakeSequence.WAITING;
     feeding = false;
-    xModeLatched = false;
     previousTargetHeading = drive.getPose().getRotation();
     previousPoseTranslation = drive.getPose().getTranslation();
   }
 
   @Override
   public void execute() {
-    if (clearingIntake && intake.isRetracted()) {
-      intake.extendIntake();
-      clearingIntake = false;
-      intakeCleared = true;
-    } else {
-      if (!intakeCleared
-          && !clearingIntake
-          && conveyorTimer.hasElapsed(ShooterConstants.kIntakeClearDelaySeconds)) {
-        intake.retractIntake();
-        clearingIntake = true;
+    switch (intakeSequence) {
+      case WAITING -> {
+        if (conveyorTimer.hasElapsed(ShooterConstants.kIntakeAgitationDelaySeconds)) {
+          intake.agitateIntake();
+          intakeSequence = IntakeSequence.AGITATING;
+        }
       }
+      case AGITATING -> {
+        if (intake.isAtTargetPosition()) {
+          intake.extendIntake();
+          intakeSequence = IntakeSequence.RETURNING_FROM_AGITATION;
+        }
+      }
+      case RETURNING_FROM_AGITATION -> {
+        if (intake.isAtTargetPosition()
+            && conveyorTimer.hasElapsed(ShooterConstants.kIntakeClearDelaySeconds)) {
+          intake.retractIntake();
+          intakeSequence = IntakeSequence.RETRACTING;
+        }
+      }
+      case RETRACTING -> {
+        if (intake.isAtTargetPosition()) {
+          intake.extendIntake();
+          intakeSequence = IntakeSequence.RETURNING_FROM_RETRACTION;
+        }
+      }
+      case RETURNING_FROM_RETRACTION -> {
+        if (intake.isAtTargetPosition()) intakeSequence = IntakeSequence.COMPLETE;
+      }
+      case COMPLETE -> {}
     }
 
     Pose2d robotPose = drive.getPose();
@@ -126,39 +148,49 @@ public class ShootCommand extends Command {
     double targetDistanceMeters = robotToTarget.getNorm();
     Rotation2d targetBearing = robotToTarget.getAngle();
     Rotation2d targetHeading = targetBearing.plus(Rotation2d.kPi);
-    if (passing) shooter.runShooter(getPassRps(targetDistanceMeters));
-    else shooter.runShooter(HubShotMap.getMotorRps(targetDistanceMeters));
-    double angularVelocity =
+    // Lock the speed that passed readiness for the remainder of the feed. Pose/vision updates can
+    // continue steering, but cannot move the drum setpoint while fuel is entering the shooter.
+    if (!feeding) {
+      if (passing) shooter.runShooter(getPassRps(targetDistanceMeters));
+      else shooter.runShooter(HubShotMap.getMotorRps(targetDistanceMeters));
+    }
+    double angleErrorRadians =
+        MathUtil.angleModulus(targetHeading.getRadians() - robotPose.getRotation().getRadians());
+    double aimFeedbackRadPerSec =
         aimController.calculate(
             robotPose.getRotation().getRadians(), targetHeading.getRadians());
+    ChassisSpeeds fieldRelativeSpeeds =
+        ChassisSpeeds.fromRobotRelativeSpeeds(
+            drive.getChassisSpeeds(), robotPose.getRotation());
+    double targetTrackingFeedforwardRadPerSec =
+        targetDistanceMeters > 1e-6
+            ? (robotToTarget.getY() * fieldRelativeSpeeds.vxMetersPerSecond
+                    - robotToTarget.getX() * fieldRelativeSpeeds.vyMetersPerSecond)
+                / (targetDistanceMeters * targetDistanceMeters)
+            : 0.0;
+    double staticFeedforwardRadPerSec =
+        Math.abs(Units.radiansToDegrees(angleErrorRadians))
+                > ShooterConstants.kAimMinimumFeedforwardErrorDegrees
+            ? Math.copySign(ShooterConstants.kAimMinimumOmegaRadPerSec, angleErrorRadians)
+            : 0.0;
+    double angularVelocity =
+        aimFeedbackRadPerSec
+            + targetTrackingFeedforwardRadPerSec
+            + staticFeedforwardRadPerSec;
     angularVelocity =
         MathUtil.clamp(
             angularVelocity,
             -drive.getMaxAngularSpeedRadPerSec(),
             drive.getMaxAngularSpeedRadPerSec());
-    double angleErrorRadians =
-        MathUtil.angleModulus(targetHeading.getRadians() - robotPose.getRotation().getRadians());
     double absoluteAngleErrorDegrees =
         Math.abs(Units.radiansToDegrees(angleErrorRadians));
-    if (!xModeLatched
-        && absoluteAngleErrorDegrees <= ShooterConstants.kAimXModeEnterErrorDegrees) {
-      xModeLatched = true;
-    } else if (xModeLatched
-        && absoluteAngleErrorDegrees >= ShooterConstants.kAimXModeExitErrorDegrees) {
-      xModeLatched = false;
-    }
-    boolean angleReady = xModeLatched;
     boolean feedAngleReady =
         absoluteAngleErrorDegrees <= ShooterConstants.kMaximumAimErrorDegrees;
     double targetHeadingChangeDegrees = targetHeading.minus(previousTargetHeading).getDegrees();
     double poseTranslationChangeMeters =
         robotPose.getTranslation().getDistance(previousPoseTranslation);
 
-    if (angleReady) {
-      drive.stopWithX();
-    } else {
-      drive.runVelocity(new ChassisSpeeds(0.0, 0.0, angularVelocity));
-    }
+    drive.runVelocity(new ChassisSpeeds(0.0, 0.0, angularVelocity));
 
     boolean shooterReady = shooter.isAtTargetSpeed();
 
@@ -174,36 +206,28 @@ public class ShootCommand extends Command {
       conveyorTimer.stop();
     }
 
-    SmartDashboard.putBoolean("Shooting/Passing", passing);
-    SmartDashboard.putNumber("Shooting/Target X Meters", target.getX());
-    SmartDashboard.putNumber("Shooting/Target Y Meters", target.getY());
-    SmartDashboard.putNumber("Shooting/Target Distance Meters", targetDistanceMeters);
-    SmartDashboard.putNumber("Shooting/Target Heading Degrees", targetHeading.getDegrees());
-    SmartDashboard.putNumber(
-        "Shooting/Aim Error Degrees", Units.radiansToDegrees(angleErrorRadians));
-    SmartDashboard.putBoolean("Shooting/Angle Ready", angleReady);
-    SmartDashboard.putBoolean("Shooting/Shooter Ready", shooterReady);
-    SmartDashboard.putBoolean("Shooting/Ready To Feed", shooterReady && feedAngleReady);
-    SmartDashboard.putBoolean("Shooting/FeedingLatched", feeding);
     Logger.recordOutput("Shooting/ConveyorRunTimeSeconds", conveyorTimer.get());
     Logger.recordOutput("Shooting/FuelVelocityErrorRPS", shooter.getVelocityErrorRps());
     Logger.recordOutput("Shooting/ReadyWaitTimeSeconds", readyTimer.get());
     Logger.recordOutput(
         "Shooting/ReadyWaitTimedOut",
         !feeding && readyTimeoutSeconds >= 0.0 && readyTimer.hasElapsed(readyTimeoutSeconds));
-    Logger.recordOutput("Shooting/IntakeClearing", clearingIntake);
-    Logger.recordOutput("Shooting/IntakeClearComplete", intakeCleared);
+    Logger.recordOutput("Shooting/IntakeSequence", intakeSequence.toString());
     Logger.recordOutput("Shooting/Passing", passing);
+    Logger.recordOutput("Shooting/DistanceToTargetMeters", targetDistanceMeters);
     Logger.recordOutput("Shooting/TargetBearingDegrees", targetBearing.getDegrees());
     Logger.recordOutput("Shooting/TargetHeadingDegrees", targetHeading.getDegrees());
     Logger.recordOutput("Shooting/RobotHeadingDegrees", robotPose.getRotation().getDegrees());
     Logger.recordOutput("Shooting/AimErrorDegrees", Units.radiansToDegrees(angleErrorRadians));
+    Logger.recordOutput("Shooting/AimFeedbackRadPerSec", aimFeedbackRadPerSec);
+    Logger.recordOutput(
+        "Shooting/TargetTrackingFeedforwardRadPerSec", targetTrackingFeedforwardRadPerSec);
+    Logger.recordOutput("Shooting/StaticFeedforwardRadPerSec", staticFeedforwardRadPerSec);
     Logger.recordOutput("Shooting/CommandedOmegaRadPerSec", angularVelocity);
-    Logger.recordOutput("Shooting/AngleReady", angleReady);
+    Logger.recordOutput("Shooting/AngleReady", feedAngleReady);
     Logger.recordOutput("Shooting/FeedAngleReady", feedAngleReady);
     Logger.recordOutput("Shooting/TargetHeadingChangeDegrees", targetHeadingChangeDegrees);
     Logger.recordOutput("Shooting/PoseTranslationChangeMeters", poseTranslationChangeMeters);
-    Logger.recordOutput("Shooting/ControlState", angleReady ? "STOP_WITH_X" : "ROTATING");
     previousTargetHeading = targetHeading;
     previousPoseTranslation = robotPose.getTranslation();
   }
@@ -266,6 +290,6 @@ public class ShootCommand extends Command {
         1.0);
     double rps = MathUtil.interpolate(
         PassConstants.kMinShooterRps, PassConstants.kMaxShooterRps, t);
-    return Math.copySign(rps, ShooterConstants.kShooterVelocityRps);
+    return -rps;
   }
 }

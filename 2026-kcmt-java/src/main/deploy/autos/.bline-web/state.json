@@ -25,7 +25,7 @@
       "default_auto_velocity_merge_tolerance_meters_per_sec": 0.3
     }
   },
-  "active_path_file_name": "left-two-cycle-third.json",
+  "active_path_file_name": "left-two-cycle-second.json",
   "active_path_group_id": null,
   "path_groups": [],
   "linked_targets": [
@@ -33,42 +33,12 @@
       "target_id": "target-16a274c1",
       "display_name": "Linked Waypoint 1",
       "kind": "waypoint",
-      "x_meters": 2.37816,
-      "y_meters": 4.79669,
-      "rotation_radians": 2.80024
+      "x_meters": 3.10956,
+      "y_meters": 6.02849,
+      "rotation_radians": 2.26387
     }
   ],
   "paths": {
-    "config.json": {
-      "display_name": "config",
-      "editor_metadata": null
-    },
-    "left-two-cycle-second.json": {
-      "display_name": "left two cycle second",
-      "editor_metadata": {
-        "linked_targets": [
-          {
-            "element_index": 0.0,
-            "target_id": "target-16a274c1"
-          },
-          {
-            "element_index": 13.0,
-            "target_id": "target-16a274c1"
-          }
-        ]
-      }
-    },
-    "left-two-cycle-first.json": {
-      "display_name": "left two cycle first",
-      "editor_metadata": {
-        "linked_targets": [
-          {
-            "element_index": 9.0,
-            "target_id": "target-16a274c1"
-          }
-        ]
-      }
-    },
     "left-two-cycle-third.json": {
       "display_name": "left two cycle third",
       "editor_metadata": {
@@ -79,6 +49,36 @@
           }
         ]
       }
+    },
+    "left-two-cycle-second.json": {
+      "display_name": "left two cycle second",
+      "editor_metadata": {
+        "linked_targets": [
+          {
+            "element_index": 0.0,
+            "target_id": "target-16a274c1"
+          },
+          {
+            "element_index": 12.0,
+            "target_id": "target-16a274c1"
+          }
+        ]
+      }
+    },
+    "left-two-cycle-first.json": {
+      "display_name": "left two cycle first",
+      "editor_metadata": {
+        "linked_targets": [
+          {
+            "element_index": 8.0,
+            "target_id": "target-16a274c1"
+          }
+        ]
+      }
+    },
+    "config.json": {
+      "display_name": "config",
+      "editor_metadata": null
     }
   },
   "field_assets": {}

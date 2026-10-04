@@ -110,7 +110,7 @@ public class ShotCalculator {
     }
   }
 
-  /** Tuning parameters. Set these to match your robot, or wire them to SmartDashboard/TunableNumber. */
+  /** Calibration parameters. Set these to match your robot. */
   public static class Config {
     // Launcher geometry (measure from CAD)
     public double launcherOffsetX = 0.20; // meters forward of robot center

@@ -1,7 +1,5 @@
 package frc.robot.subsystems;
 
-import com.ctre.phoenix6.configs.MotionMagicConfigs;
-import com.ctre.phoenix6.configs.Slot0Configs;
 import com.ctre.phoenix6.controls.Follower;
 import com.ctre.phoenix6.controls.MotionMagicTorqueCurrentFOC;
 import com.ctre.phoenix6.controls.VoltageOut;
@@ -16,37 +14,16 @@ import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.IntakePivotConfigs;
 import frc.robot.Constants.CANConstants;
 import frc.robot.Constants.IntakeConstants;
-import frc.robot.util.TunableNumber;
 import org.littletonrobotics.junction.Logger;
 
 /** Controls the intake's retracted/extended pivot positions and paired rollers. */
 public class IntakePivotSubsystem extends SubsystemBase {
-  private enum Position { RETRACTED, EXTENDED }
+  private enum Position { RETRACTED, AGITATING, EXTENDED }
 
   private final TalonFX pivot = new TalonFX(CANConstants.kIntakePivotKraken);
   private final TalonFX leftRoller = new TalonFX(CANConstants.kLeftIntakeRoller);
   private final TalonFX rightRoller = new TalonFX(CANConstants.kRightIntakeRoller);
   private final MotionMagicTorqueCurrentFOC positionRequest = new MotionMagicTorqueCurrentFOC(0.0);
-  private final Slot0Configs gains = IntakePivotConfigs.intakePivotSlot0;
-  private final MotionMagicConfigs motion = IntakePivotConfigs.motionMagicConfigs;
-
-  private final TunableNumber kG = tune("kG", gains.kG);
-  private final TunableNumber kS = tune("kS", gains.kS);
-  private final TunableNumber kV = tune("kV", gains.kV);
-  private final TunableNumber kA = tune("kA", gains.kA);
-  private final TunableNumber kP = tune("kP", gains.kP);
-  private final TunableNumber kI = tune("kI", gains.kI);
-  private final TunableNumber kD = tune("kD", gains.kD);
-  private final TunableNumber retracted = tune(
-      "Retracted Position Rotations", IntakeConstants.kRetractedPositionRotations);
-  private final TunableNumber extended = tune(
-      "Extended Position Rotations", IntakeConstants.kExtendedPositionRotations);
-  private final TunableNumber cruiseVelocity = tune(
-      "MotionMagic Cruise Velocity RPS", motion.MotionMagicCruiseVelocity);
-  private final TunableNumber acceleration = tune(
-      "MotionMagic Acceleration RPS2", motion.MotionMagicAcceleration);
-  private final TunableNumber jerk = tune("MotionMagic Jerk RPS3", motion.MotionMagicJerk);
-
   private Position targetPosition;
   private double rollerVolts;
 
@@ -61,13 +38,11 @@ public class IntakePivotSubsystem extends SubsystemBase {
         new Follower(CANConstants.kLeftIntakeRoller, MotorAlignmentValue.Opposed));
 
     double position = getPivotPosition();
-    targetPosition = Math.abs(position - extended.get()) < Math.abs(position - retracted.get())
+    targetPosition =
+        Math.abs(position - IntakeConstants.kExtendedPositionRotations)
+                < Math.abs(position - IntakeConstants.kRetractedPositionRotations)
         ? Position.EXTENDED
         : Position.RETRACTED;
-  }
-
-  private TunableNumber tune(String name, double value) {
-    return new TunableNumber("Intake/Pivot/" + name, value);
   }
 
   public Command toggleIntake() {
@@ -83,6 +58,22 @@ public class IntakePivotSubsystem extends SubsystemBase {
 
   public void retractIntake() {
     setPosition(Position.RETRACTED);
+  }
+
+  public Command toggleRollers() {
+    return Commands.runOnce(
+        () -> {
+          if (rollerVolts == 0.0) {
+            runRollers();
+          } else {
+            stopRollers();
+          }
+        },
+        this);
+  }
+
+  public void agitateIntake() {
+    setPosition(Position.AGITATING);
   }
 
   private void setPosition(Position position) {
@@ -101,16 +92,14 @@ public class IntakePivotSubsystem extends SubsystemBase {
     leftRoller.stopMotor();
   }
 
-  public boolean isRetracted() {
-    return Math.abs(getPivotPosition() - retracted.get())
+  public boolean isAtTargetPosition() {
+    return Math.abs(getPivotPosition() - getTargetPosition())
         <= IntakeConstants.kPivotPositionToleranceRotations;
   }
 
   @Override
   public void periodic() {
-    updateTuning();
     commandPivot();
-    synchronizeRollersWithPosition();
     double target = getTargetPosition();
     logState(target);
   }
@@ -123,32 +112,16 @@ public class IntakePivotSubsystem extends SubsystemBase {
     }
   }
 
-  private void updateTuning() {
-    TunableNumber.ifChanged(() -> {
-      gains.kG = kG.get(); gains.kS = kS.get(); gains.kV = kV.get(); gains.kA = kA.get();
-      gains.kP = kP.get(); gains.kI = kI.get(); gains.kD = kD.get();
-      pivot.getConfigurator().apply(gains);
-    }, kG, kS, kV, kA, kP, kI, kD);
-
-    TunableNumber.ifChanged(() -> {
-      gains.GravityArmPositionOffset = 0.5 - extended.get();
-      pivot.getConfigurator().apply(gains);
-    }, extended);
-
-    TunableNumber.ifChanged(() -> {
-      motion.MotionMagicCruiseVelocity = cruiseVelocity.get();
-      motion.MotionMagicAcceleration = acceleration.get();
-      motion.MotionMagicJerk = jerk.get();
-      pivot.getConfigurator().apply(motion);
-    }, cruiseVelocity, acceleration, jerk);
-  }
-
   private void commandPivot() {
     pivot.setControl(positionRequest.withPosition(getTargetPosition()));
   }
 
   double getTargetPosition() {
-    return targetPosition == Position.EXTENDED ? extended.get() : retracted.get();
+    return switch (targetPosition) {
+      case RETRACTED -> IntakeConstants.kRetractedPositionRotations;
+      case AGITATING -> IntakeConstants.kAgitationPositionRotations;
+      case EXTENDED -> IntakeConstants.kExtendedPositionRotations;
+    };
   }
 
   private double getPivotPosition() {
@@ -160,15 +133,15 @@ public class IntakePivotSubsystem extends SubsystemBase {
   }
 
   double getCruiseVelocity() {
-    return cruiseVelocity.get();
+    return IntakePivotConfigs.motionMagicConfigs.MotionMagicCruiseVelocity;
   }
 
   double getAcceleration() {
-    return acceleration.get();
+    return IntakePivotConfigs.motionMagicConfigs.MotionMagicAcceleration;
   }
 
   double getJerk() {
-    return jerk.get();
+    return IntakePivotConfigs.motionMagicConfigs.MotionMagicJerk;
   }
 
   private void logState(double target) {
@@ -179,7 +152,8 @@ public class IntakePivotSubsystem extends SubsystemBase {
     Logger.recordOutput("Intake/RollerLeftCommandedVolts", rollerVolts);
     Logger.recordOutput("Intake/RollerRightCommandedVolts", -rollerVolts);
 
-    double assetAngle = (position - extended.get()) * 2.0 * Math.PI;
+    double assetAngle =
+        (position - IntakeConstants.kExtendedPositionRotations) * 2.0 * Math.PI;
     Logger.recordOutput(
         "Mechanisms/ComponentPoses",
         new Pose3d[] {

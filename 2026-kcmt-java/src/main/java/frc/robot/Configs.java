@@ -2,18 +2,21 @@ package frc.robot;
 
 import com.ctre.phoenix6.configs.MotionMagicConfigs;
 import com.ctre.phoenix6.configs.Slot0Configs;
+import com.ctre.phoenix6.configs.Slot1Configs;
 import com.ctre.phoenix6.configs.TalonFXConfiguration;
 import com.ctre.phoenix6.signals.GravityTypeValue;
 public final class Configs {
-    private static void applyDefaultCurrentLimits(TalonFXConfiguration config) {
-        config.CurrentLimits.StatorCurrentLimit = 60;
+    private static void applyCurrentLimits(
+            TalonFXConfiguration config, double supplyAmps, double statorAmps) {
+        config.CurrentLimits.StatorCurrentLimit = statorAmps;
         config.CurrentLimits.StatorCurrentLimitEnable = true;
-        config.CurrentLimits.SupplyCurrentLimit = 40;
+        config.CurrentLimits.SupplyCurrentLimit = supplyAmps;
         config.CurrentLimits.SupplyCurrentLimitEnable = true;
-        config.CurrentLimits.SupplyCurrentLowerLimit = 40;
-        config.CurrentLimits.SupplyCurrentLowerTime = 1.0;
-        config.TorqueCurrent.PeakForwardTorqueCurrent = 60;
-        config.TorqueCurrent.PeakReverseTorqueCurrent = -60;
+        config.CurrentLimits.SupplyCurrentLowerLimit = supplyAmps;
+        config.CurrentLimits.SupplyCurrentLowerTime =
+            Constants.CurrentLimitConstants.kSupplyLowerTimeSeconds;
+        config.TorqueCurrent.PeakForwardTorqueCurrent = statorAmps;
+        config.TorqueCurrent.PeakReverseTorqueCurrent = -statorAmps;
     }
 
     public static final class IntakePivotConfigs {
@@ -26,8 +29,14 @@ public final class Configs {
 
 
         static {
-            applyDefaultCurrentLimits(intakeMotorConfig);
-            applyDefaultCurrentLimits(intakePivotMotorConfig);
+            applyCurrentLimits(
+                intakeMotorConfig,
+                Constants.CurrentLimitConstants.IntakeRoller.kSupplyAmps,
+                Constants.CurrentLimitConstants.IntakeRoller.kStatorAmps);
+            applyCurrentLimits(
+                intakePivotMotorConfig,
+                Constants.CurrentLimitConstants.IntakePivot.kSupplyAmps,
+                Constants.CurrentLimitConstants.IntakePivot.kStatorAmps);
             intakePivotMotorConfig.Feedback.SensorToMechanismRatio =
                 Constants.IntakeConstants.kPivotGearRatio;
             intakePivotSlot0.GravityType = GravityTypeValue.Arm_Cosine;
@@ -55,25 +64,30 @@ public final class Configs {
     public static final class ShooterConfigs {
         public static final TalonFXConfiguration rollerConfig = new TalonFXConfiguration();
         public static final Slot0Configs shooterSlot0 = rollerConfig.Slot0;
+        public static final Slot1Configs shooterSlot1 = rollerConfig.Slot1;
 
         static {
-            applyDefaultCurrentLimits(rollerConfig);
-            rollerConfig.CurrentLimits.SupplyCurrentLimit =
-                Constants.ShooterConstants.kSupplyCurrentLimitAmps;
-            rollerConfig.CurrentLimits.SupplyCurrentLowerLimit =
-                Constants.ShooterConstants.kSupplyCurrentLowerLimitAmps;
-            rollerConfig.CurrentLimits.SupplyCurrentLowerTime =
-                Constants.ShooterConstants.kSupplyCurrentLowerTimeSeconds;
-            rollerConfig.CurrentLimits.StatorCurrentLimit =
-                Constants.ShooterConstants.kStatorCurrentLimitAmps;
+            applyCurrentLimits(
+                rollerConfig,
+                Constants.CurrentLimitConstants.Shooter.kSupplyAmps,
+                Constants.CurrentLimitConstants.Shooter.kStatorAmps);
 
-            shooterSlot0.kS = 4;
-            shooterSlot0.kV = 0.012;
-            shooterSlot0.kA = 0.0;
-
-            shooterSlot0.kP = 10000;
-            shooterSlot0.kI = 0.0;
+            // Team 5687's 2026 four-Kraken drum VelocityVoltage gains.
+            shooterSlot0.kS = 0.2664;
+            shooterSlot0.kV = 0.12;
+            shooterSlot0.kA = 0.011385;
+            shooterSlot0.kP = 0.5;
+            shooterSlot0.kI = 0.05;
             shooterSlot0.kD = 0.0;
+
+            // Preserve 5687's feedforward while increasing proportional recovery only when
+            // feeding. At the modeled inertia, 1.2 V/RPS gives about 24 ms to recover 95%.
+            shooterSlot1.kS = 0.2664;
+            shooterSlot1.kV = 0.12;
+            shooterSlot1.kA = 0.011385;
+            shooterSlot1.kP = 1.2;
+            shooterSlot1.kI = 0.05;
+            shooterSlot1.kD = 0.0;
         }
     }
 
@@ -81,7 +95,10 @@ public final class Configs {
         public static final TalonFXConfiguration motorConfig = new TalonFXConfiguration();
 
         static {
-            applyDefaultCurrentLimits(motorConfig);
+            applyCurrentLimits(
+                motorConfig,
+                Constants.CurrentLimitConstants.Conveyor.kSupplyAmps,
+                Constants.CurrentLimitConstants.Conveyor.kStatorAmps);
         }
     }
 }

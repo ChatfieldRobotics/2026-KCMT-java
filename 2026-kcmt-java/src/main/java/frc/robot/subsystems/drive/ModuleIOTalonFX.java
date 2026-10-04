@@ -28,6 +28,7 @@ import com.ctre.phoenix6.signals.NeutralModeValue;
 import com.ctre.phoenix6.signals.SensorDirectionValue;
 import com.ctre.phoenix6.swerve.SwerveModuleConstants;
 import frc.robot.generated.TunerConstants;
+import frc.robot.Constants.CurrentLimitConstants;
 import java.util.Queue;
 import edu.wpi.first.math.filter.Debouncer;
 import edu.wpi.first.math.geometry.Rotation2d;
@@ -106,8 +107,10 @@ public class ModuleIOTalonFX implements ModuleIO {
     driveConfig.MotorOutput.NeutralMode = NeutralModeValue.Brake;
     driveConfig.Slot0 = constants.DriveMotorGains;
     driveConfig.Feedback.SensorToMechanismRatio = constants.DriveMotorGearRatio;
-    driveConfig.TorqueCurrent.PeakForwardTorqueCurrent = 60;
-    driveConfig.TorqueCurrent.PeakReverseTorqueCurrent = -60;
+    driveConfig.TorqueCurrent.PeakForwardTorqueCurrent =
+        CurrentLimitConstants.DriveMotor.kStatorAmps;
+    driveConfig.TorqueCurrent.PeakReverseTorqueCurrent =
+        -CurrentLimitConstants.DriveMotor.kStatorAmps;
     driveConfig.MotorOutput.Inverted =
         constants.DriveMotorInverted
             ? InvertedValue.Clockwise_Positive
@@ -117,14 +120,17 @@ public class ModuleIOTalonFX implements ModuleIO {
 
     // Configure turn motor
     var turnConfig = new TalonFXConfiguration();
-    turnConfig.CurrentLimits.StatorCurrentLimit = 60;
+    turnConfig.CurrentLimits.StatorCurrentLimit = CurrentLimitConstants.TurnMotor.kStatorAmps;
     turnConfig.CurrentLimits.StatorCurrentLimitEnable = true;
-    turnConfig.CurrentLimits.SupplyCurrentLimit = 40;
+    turnConfig.CurrentLimits.SupplyCurrentLimit = CurrentLimitConstants.TurnMotor.kSupplyAmps;
     turnConfig.CurrentLimits.SupplyCurrentLimitEnable = true;
-    turnConfig.CurrentLimits.SupplyCurrentLowerLimit = 40;
-    turnConfig.CurrentLimits.SupplyCurrentLowerTime = 1.0;
-    turnConfig.TorqueCurrent.PeakForwardTorqueCurrent = 60;
-    turnConfig.TorqueCurrent.PeakReverseTorqueCurrent = -60;
+    turnConfig.CurrentLimits.SupplyCurrentLowerLimit = CurrentLimitConstants.TurnMotor.kSupplyAmps;
+    turnConfig.CurrentLimits.SupplyCurrentLowerTime =
+        CurrentLimitConstants.kSupplyLowerTimeSeconds;
+    turnConfig.TorqueCurrent.PeakForwardTorqueCurrent =
+        CurrentLimitConstants.TurnMotor.kStatorAmps;
+    turnConfig.TorqueCurrent.PeakReverseTorqueCurrent =
+        -CurrentLimitConstants.TurnMotor.kStatorAmps;
     turnConfig.MotorOutput.NeutralMode = NeutralModeValue.Brake;
     turnConfig.Slot0 = constants.SteerMotorGains;
     turnConfig.Feedback.FeedbackRemoteSensorID = constants.EncoderId;

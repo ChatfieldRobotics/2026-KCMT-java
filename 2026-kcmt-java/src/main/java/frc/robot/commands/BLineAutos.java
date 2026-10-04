@@ -1,10 +1,14 @@
 package frc.robot.commands;
 
 import edu.wpi.first.math.controller.PIDController;
-import edu.wpi.first.math.kinematics.ChassisSpeeds;
+import edu.wpi.first.math.geometry.Translation2d;
+import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
+import frc.robot.Constants.FieldConstants;
 import frc.robot.Constants.ShooterConstants;
+import frc.robot.HubShotMap;
 import frc.robot.lib.BLine.BLineCommands;
 import frc.robot.lib.BLine.FollowPath;
 import frc.robot.lib.BLine.Path;
@@ -19,9 +23,7 @@ public final class BLineAutos {
   private static final String FIRST_PATH = "left-two-cycle-first";
   private static final String SECOND_PATH = "left-two-cycle-second";
   private static final String THIRD_PATH = "left-two-cycle-third";
-  private static final double SHOOT_READY_TIMEOUT_SECONDS = 2.0;
   private static final double SHOOTER_SPINUP_DISTANCE_METERS = 2.0;
-  private static final double AUTO_MAX_LINEAR_SPEED_METERS_PER_SECOND = 2.0;
 
   private BLineAutos() {}
 
@@ -67,7 +69,7 @@ public final class BLineAutos {
                 drive,
                 drive::getPose,
                 drive::getChassisSpeeds,
-                speeds -> drive.runVelocity(limitAutoLinearSpeed(speeds)),
+                drive::runVelocity,
                 new PIDController(5.0, 0.0, 0.0),
                 new PIDController(3.0, 0.0, 0.0),
                 new PIDController(2.0, 0.0, 0.0))
@@ -82,18 +84,17 @@ public final class BLineAutos {
 
     return BLineCommands.sequence(
         phase("FIRST_PATH"),
-        withShooterSpinup(firstCommand, shooter),
+        withShooterSpinup(firstCommand, drive, shooter),
         phase("FIRST_SHOT"),
         new ShootCommand(
             drive,
             shooter,
             conveyor,
             intake,
-            ShooterConstants.kAutoShootSeconds,
-            SHOOT_READY_TIMEOUT_SECONDS),
+            ShooterConstants.kAutoShootSeconds),
         phase("SECOND_PATH"),
         Commands.parallel(
-            withShooterSpinup(secondCommand, shooter),
+            withShooterSpinup(secondCommand, drive, shooter),
             continueFeeding(
                 shooter, conveyor, intake, ShooterConstants.kMovingFeedTailSeconds)),
         phase("SECOND_SHOT"),
@@ -102,28 +103,13 @@ public final class BLineAutos {
             shooter,
             conveyor,
             intake,
-            ShooterConstants.kAutoShootSeconds,
-            SHOOT_READY_TIMEOUT_SECONDS),
+            ShooterConstants.kAutoShootSeconds),
         phase("THIRD_PATH"),
         Commands.parallel(
             thirdCommand,
             continueFeeding(
                 shooter, conveyor, intake, ShooterConstants.kMovingFeedTailSeconds)),
         phase("COMPLETE"));
-  }
-
-  /** Caps autonomous translation for testing without affecting teleop or angular velocity. */
-  static ChassisSpeeds limitAutoLinearSpeed(ChassisSpeeds speeds) {
-    double linearSpeed = Math.hypot(speeds.vxMetersPerSecond, speeds.vyMetersPerSecond);
-    if (linearSpeed <= AUTO_MAX_LINEAR_SPEED_METERS_PER_SECOND) {
-      return speeds;
-    }
-
-    double scale = AUTO_MAX_LINEAR_SPEED_METERS_PER_SECOND / linearSpeed;
-    return new ChassisSpeeds(
-        speeds.vxMetersPerSecond * scale,
-        speeds.vyMetersPerSecond * scale,
-        speeds.omegaRadiansPerSecond);
   }
 
   private static Command phase(String name) {
@@ -138,7 +124,7 @@ public final class BLineAutos {
       double durationSeconds) {
     return Commands.startEnd(
             () -> {
-              shooter.runShooter();
+              shooter.resumeShooter();
               conveyor.runConveyor();
             },
             () -> {
@@ -154,7 +140,7 @@ public final class BLineAutos {
 
   /** Starts the shooter when the path has reached the configured remaining distance. */
   private static Command withShooterSpinup(
-      FollowPath pathCommand, ShooterSubsystem shooter) {
+      FollowPath pathCommand, Drive drive, ShooterSubsystem shooter) {
     Command spinupTrigger =
         Commands.waitUntil(
                 () ->
@@ -163,8 +149,19 @@ public final class BLineAutos {
             // This instant action intentionally has no subsystem requirement. Holding the shooter
             // requirement for the whole path would prevent the moving feed tail from overlapping
             // the beginning of path two.
-            .andThen(Commands.runOnce(shooter::runShooter));
+            .andThen(
+                Commands.runOnce(
+                    () -> shooter.runShooter(getHubMotorRps(drive))));
 
     return Commands.deadline(pathCommand, spinupTrigger);
+  }
+
+  private static double getHubMotorRps(Drive drive) {
+    Translation2d hubCenter =
+        DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
+            ? FieldConstants.kRedHubCenter
+            : FieldConstants.kBlueHubCenter;
+    double distanceMeters = drive.getPose().getTranslation().getDistance(hubCenter);
+    return HubShotMap.getMotorRps(distanceMeters);
   }
 }

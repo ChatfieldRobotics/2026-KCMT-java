@@ -47,24 +47,59 @@ public final class Constants {
 
   }
 
+  /** Constant current limits grouped by mechanism. */
+  public static class CurrentLimitConstants {
+    public static class IntakeRoller {
+      public static final double kSupplyAmps = 50.0;
+      public static final double kStatorAmps = 80.0;
+    }
+
+    public static class IntakePivot {
+      public static final double kSupplyAmps = 40.0;
+      public static final double kStatorAmps = 60.0;
+    }
+
+    public static class DriveMotor {
+      public static final double kSupplyAmps = 40.0;
+      public static final double kStatorAmps = 60.0;
+    }
+
+    public static class TurnMotor {
+      public static final double kSupplyAmps = 40.0;
+      public static final double kStatorAmps = 60.0;
+    }
+
+    public static class Shooter {
+      // A 40 A supply ceiling avoids clipping the aggressive firing-slot recovery response.
+      public static final double kSupplyAmps = 40.0;
+      public static final double kStatorAmps = 120.0;
+    }
+
+    public static class Conveyor {
+      public static final double kSupplyAmps = 40.0;
+      public static final double kStatorAmps = 60.0;
+    }
+
+    public static final double kSupplyLowerTimeSeconds = 1.0;
+  }
+
   public static class ShooterConstants {
   
-    public static final double kShooterVelocityRps = -65;
-    public static final double kMinimumAcceptableClosedLoopErrorRps = 2.0;
-    public static final double kMaximumAimErrorDegrees = 3.0;
-    public static final double kAimXModeEnterErrorDegrees = 2.0;
-    public static final double kAimXModeExitErrorDegrees = 4.0;
-    public static final double kAimKp = 8.0;
+    public static final double kMinimumAcceptableClosedLoopErrorRps = 2;
+    public static final double kMaximumAimErrorDegrees = 4.0;
+    public static final double[] kHubShotDistancesMeters = {1.8, 2.5, 3.0, 3.5, 4.0};
+    // Motor-side RPS defaults. Each point is 5 RPS slower than the previous shot table.
+    public static final double[] kHubShotMotorRps = {-49.0, -53.0, -58.0, -61.5, -65.0};
+    public static final double kAimMinimumFeedforwardErrorDegrees = 0.5;
+    public static final double kAimMinimumOmegaRadPerSec = 0.35;
+    public static final double kAimKp = 5.0;
     public static final double kAimKi = 0.0;
-    public static final double kAimKd = 0.4;
+    public static final double kAimKd = 0.15;
+    public static final double kIntakeAgitationDelaySeconds = 0.5;
     public static final double kIntakeClearDelaySeconds = 1.5;
     // Shooter physics simulation. A 52-tooth motor pulley drives a 24-tooth drum pulley; expressed
     // in WPILib's motor-rotations-per-mechanism-rotation convention.
     public static final int kSimMotorCount = 4;
-    public static final double kStatorCurrentLimitAmps = 60.0;
-    public static final double kSupplyCurrentLimitAmps = 40.0;
-    public static final double kSupplyCurrentLowerLimitAmps = 40.0;
-    public static final double kSupplyCurrentLowerTimeSeconds = 1.0;
     public static final double kMotorToDrumRatio = 41.0 / 24.0;
     public static final double kDrumRadiusMeters = Units.inchesToMeters(2.5);
     public static final double kDrumMoiKgMetersSquared =
@@ -131,9 +166,9 @@ public final class Constants {
     // model and 6328's distance-squared/tag-count model. Repeated observations can still recover
     // from large disturbances without letting each individual frame shake the estimated pose.
     public static final double LINEAR_STD_DEV_BASELINE_METERS = 0.04;
-    // Multi-tag heading only. This keeps vision less sensitive than the original 0.03 coefficient
-    // while giving it enough authority to correct a poorly zeroed gyro.
-    public static final double MULTITAG_ANGULAR_STD_DEV_BASELINE_RADIANS = 0.075;
+    // Lets accepted vision observations correct a poorly zeroed gyro while scaling their heading
+    // influence down with distance and up with tag count.
+    public static final double ANGULAR_STD_DEV_BASELINE_RADIANS = 0.075;
     public static final double[] CAMERA_STD_DEV_FACTORS = {1.0, 1.0, 1.0};
   }
 
@@ -151,9 +186,13 @@ public final class Constants {
     public static final double kPivotGearRatio = 15.5 / (125.0 / 360.0);
     // The retracted hard stop is zeroed before each match. Gravity feedforward uses a separate
     // Slot0 arm-position offset so the 115-degree extended pose is treated as horizontal.
-    public static final double kExtendedPositionRotations = 0.314;
+    public static final double kExtendedPositionRotations = 0.33;
+    public static final double kAgitationPositionRotations =
+        kExtendedPositionRotations - 45.0 / 360.0;
     public static final double kRetractedPositionRotations = 0.0;
-    public static final double kPivotPositionToleranceRotations = 0.25 / 360.0;
+    // A tenth of a degree was tighter than the real mechanism can reliably settle, which could
+    // leave the shooting agitation sequence waiting forever at its 45-degree target.
+    public static final double kPivotPositionToleranceRotations = 2.0 / 360.0;
     public static final double kAssetPivotXMeters = 0.276371;
     public static final double kAssetPivotYMeters = 0.0;
     public static final double kAssetPivotZMeters = 0.1796;
@@ -170,8 +209,8 @@ public final class Constants {
         new Translation2d(kHubDistanceFromAllianceWallMeters, kFieldWidthMeters / 2.0);
     public static final Translation2d kRedHubCenter =
         new Translation2d(
-            kFieldLengthMeters - kHubDistanceFromAllianceWallMeters,
-            kFieldWidthMeters / 2.0);
+            VisionConstants.APRIL_TAG_LAYOUT.getTagPose(5).orElseThrow().getX(),
+            VisionConstants.APRIL_TAG_LAYOUT.getTagPose(10).orElseThrow().getY());
   }
 
   public static class PassConstants {

@@ -5,7 +5,6 @@ import com.ctre.phoenix6.controls.VoltageOut;
 import com.ctre.phoenix6.hardware.TalonFX;
 import com.ctre.phoenix6.signals.MotorAlignmentValue;
 import com.ctre.phoenix6.signals.NeutralModeValue;
-import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
 import frc.robot.Configs.ConveyorConfigs;
 import frc.robot.Constants.CANConstants;
@@ -55,10 +54,4 @@ public class ConveyorSubsystem extends SubsystemBase {
     motor.setNeutralMode(NeutralModeValue.Coast);
   }
 
-  @Override
-  public void periodic() {
-    SmartDashboard.putBoolean("Conveyor/Running", running);
-    SmartDashboard.putNumber(
-        "Conveyor/Leader Velocity RPS", frontLeftFalcon.getVelocity().getValueAsDouble());
-  }
 }

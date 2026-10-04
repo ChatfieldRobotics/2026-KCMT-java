@@ -45,53 +45,18 @@ public class VisionSubsystem extends SubsystemBase {
 
   @Override
   public void periodic() {
-    List<Pose3d> allTagPoses = new ArrayList<>();
-    List<Pose3d> allRobotPoses = new ArrayList<>();
-    List<Pose3d> allAcceptedPoses = new ArrayList<>();
-    List<Pose3d> allRejectedPoses = new ArrayList<>();
     List<PendingFusion> pendingFusions = new ArrayList<>();
 
     for (int cameraIndex = 0; cameraIndex < cameras.length; cameraIndex++) {
       CameraState camera = cameras[cameraIndex];
       camera.disconnectedAlert.set(!camera.photonCamera.isConnected());
 
-      List<Pose3d> tagPoses = new ArrayList<>();
-      List<Pose3d> robotPoses = new ArrayList<>();
-      List<Pose3d> acceptedPoses = new ArrayList<>();
-      List<Pose3d> rejectedPoses = new ArrayList<>();
-
       // Process every unread result so observations are not dropped when cameras run faster than
       // the robot loop.
       for (PhotonPipelineResult result : camera.photonCamera.getAllUnreadResults()) {
-        processResult(
-            cameraIndex,
-            camera,
-            result,
-            tagPoses,
-            robotPoses,
-            acceptedPoses,
-            rejectedPoses,
-            pendingFusions);
+        processResult(cameraIndex, camera, result, pendingFusions);
       }
-
-      String logRoot = "Vision/Camera" + cameraIndex;
-      Logger.recordOutput(logRoot + "/TagPoses", tagPoses.toArray(Pose3d[]::new));
-      Logger.recordOutput(logRoot + "/RobotPoses", robotPoses.toArray(Pose3d[]::new));
-      Logger.recordOutput(logRoot + "/RobotPosesAccepted", acceptedPoses.toArray(Pose3d[]::new));
-      Logger.recordOutput(logRoot + "/RobotPosesRejected", rejectedPoses.toArray(Pose3d[]::new));
-
-      allTagPoses.addAll(tagPoses);
-      allRobotPoses.addAll(robotPoses);
-      allAcceptedPoses.addAll(acceptedPoses);
-      allRejectedPoses.addAll(rejectedPoses);
     }
-
-    Logger.recordOutput("Vision/Summary/TagPoses", allTagPoses.toArray(Pose3d[]::new));
-    Logger.recordOutput("Vision/Summary/RobotPoses", allRobotPoses.toArray(Pose3d[]::new));
-    Logger.recordOutput(
-        "Vision/Summary/RobotPosesAccepted", allAcceptedPoses.toArray(Pose3d[]::new));
-    Logger.recordOutput(
-        "Vision/Summary/RobotPosesRejected", allRejectedPoses.toArray(Pose3d[]::new));
 
     // Cameras are drained one at a time, so sort their measurements together before replaying them
     // through the latency-compensated pose estimator.
@@ -110,10 +75,6 @@ public class VisionSubsystem extends SubsystemBase {
       int cameraIndex,
       CameraState camera,
       PhotonPipelineResult result,
-      List<Pose3d> tagPoses,
-      List<Pose3d> robotPoses,
-      List<Pose3d> acceptedPoses,
-      List<Pose3d> rejectedPoses,
       List<PendingFusion> pendingFusions) {
     if (!result.hasTargets()) {
       camera.latestTargetX = Rotation2d.kZero;
@@ -125,10 +86,6 @@ public class VisionSubsystem extends SubsystemBase {
     APRIL_TAG_LAYOUT
         .getTagPose(bestTarget.getFiducialId())
         .ifPresent(pose -> bestAprilTagPose = pose.toPose2d());
-    for (var target : result.getTargets()) {
-      APRIL_TAG_LAYOUT.getTagPose(target.getFiducialId()).ifPresent(tagPoses::add);
-    }
-
     Optional<PoseObservation> estimate = estimatePose(camera, result);
     if (estimate.isEmpty()) {
       return;
@@ -157,15 +114,13 @@ public class VisionSubsystem extends SubsystemBase {
             || pose.getY() < 0.0
             || pose.getY() > APRIL_TAG_LAYOUT.getFieldWidth();
 
-    robotPoses.add(pose);
     if (rejectPose) {
       Logger.recordOutput(logRoot + "/Accepted", false);
-      rejectedPoses.add(pose);
       return;
     }
 
     Logger.recordOutput(logRoot + "/Accepted", true);
-    acceptedPoses.add(pose);
+    Logger.recordOutput("Vision/FinalAcceptedPose", pose);
     double stdDevFactor = Math.pow(observation.averageTagDistance(), 2.0) / tagCount;
     double cameraFactor =
         cameraIndex < CAMERA_STD_DEV_FACTORS.length
@@ -175,11 +130,7 @@ public class VisionSubsystem extends SubsystemBase {
         VecBuilder.fill(
             LINEAR_STD_DEV_BASELINE_METERS * stdDevFactor * cameraFactor,
             LINEAR_STD_DEV_BASELINE_METERS * stdDevFactor * cameraFactor,
-            // Match 6328's proven split: multi-tag observations may slowly correct field heading,
-            // while ambiguous single-tag observations leave heading entirely to the gyro.
-            tagCount > 1
-                ? MULTITAG_ANGULAR_STD_DEV_BASELINE_RADIANS * stdDevFactor * cameraFactor
-                : Double.POSITIVE_INFINITY);
+            ANGULAR_STD_DEV_BASELINE_RADIANS * stdDevFactor * cameraFactor);
     Logger.recordOutput(logRoot + "/LinearStdDevMeters", stdDevs.get(0, 0));
     Logger.recordOutput(logRoot + "/AngularStdDevRadians", stdDevs.get(2, 0));
     pendingFusions.add(new PendingFusion(cameraIndex, observation, stdDevs));

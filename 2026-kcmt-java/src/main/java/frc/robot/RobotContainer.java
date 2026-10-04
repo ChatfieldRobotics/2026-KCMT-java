@@ -50,7 +50,7 @@ public class RobotContainer {
   @SuppressWarnings("Unused")
   private final VisionSubsystem vision;
   private final ConveyorSubsystem conveyor = new ConveyorSubsystem();
-  private final ShooterSubsystem shooter = new ShooterSubsystem();
+  private final ShooterSubsystem shooter = new ShooterSubsystem(conveyor::isRunning);
   @SuppressWarnings("unused")
   private final ShooterSim shooterSimulation =
       Constants.currentMode == Constants.Mode.SIM
@@ -131,21 +131,7 @@ public class RobotContainer {
         BLineAutos.twoCycle(drive, shooter, conveyor, intake, true));
 
     // Set up SysId routines
-    autoChooser.addOption(
-        "Drive Wheel Radius Characterization", DriveCommands.wheelRadiusCharacterization(drive));
-    autoChooser.addOption(
-        "Drive Simple FF Characterization", DriveCommands.feedforwardCharacterization(drive));
-    autoChooser.addOption(
-        "Drive SysId (Quasistatic Forward)",
-        drive.sysIdQuasistatic(SysIdRoutine.Direction.kForward));
-    autoChooser.addOption(
-        "Drive SysId (Quasistatic Reverse)",
-        drive.sysIdQuasistatic(SysIdRoutine.Direction.kReverse));
-    autoChooser.addOption(
-        "Drive SysId (Dynamic Forward)", drive.sysIdDynamic(SysIdRoutine.Direction.kForward));
-    autoChooser.addOption(
-        "Drive SysId (Dynamic Reverse)", drive.sysIdDynamic(SysIdRoutine.Direction.kReverse));
-
+    
     // Configure the button bindings
     configureButtonBindings();
   }
@@ -193,8 +179,11 @@ public class RobotContainer {
     // Aim the robot, spin up the shooter, and feed only when both are ready.
     controller.rightTrigger().whileTrue(new ShootCommand(drive, shooter, conveyor, intake));
 
-    // The rollers automatically run whenever the intake is deployed.
+    // Deploy or retract the intake.
     controller.leftBumper().onTrue(intake.toggleIntake());
+
+    // Toggle the intake rollers independently of the pivot position.
+    controller.leftTrigger().onTrue(intake.toggleRollers());
 
     // Reset gyro to 0° when B button is pressed
     controller
@@ -219,19 +208,4 @@ public class RobotContainer {
     return autoChooser.get();
   }
 
-  /** Publishes the paired hub-shot tuning values continuously, including while disabled. */
-  public void publishTuningTelemetry() {
-    Alliance alliance = DriverStation.getAlliance().orElse(Alliance.Blue);
-    var hubCenter =
-        alliance == Alliance.Red
-            ? Constants.FieldConstants.kRedHubCenter
-            : Constants.FieldConstants.kBlueHubCenter;
-    double distanceMeters = drive.getPose().getTranslation().getDistance(hubCenter);
-    double shooterRps = HubShotMap.getMotorRps(distanceMeters);
-
-    SmartDashboard.putNumber("Shooting/Tuning/Distance Meters", distanceMeters);
-    SmartDashboard.putNumber("Shooting/Tuning/Calculated Shooter RPS", shooterRps);
-    Logger.recordOutput("Shooting/Tuning/Distance Meters", distanceMeters);
-    Logger.recordOutput("Shooting/Tuning/Calculated Shooter RPS", shooterRps);
-  }
 }

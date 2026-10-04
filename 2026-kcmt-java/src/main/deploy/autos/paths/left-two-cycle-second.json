@@ -3,26 +3,20 @@
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 2.37816,
-        "y_meters": 4.79669,
+        "x_meters": 3.10956,
+        "y_meters": 6.02849,
         "intermediate_handoff_radius_meters": 0.45
       },
       "rotation_target": {
-        "rotation_radians": 2.80024,
+        "rotation_radians": 2.26387,
         "profiled_rotation": true
       }
     },
     {
-      "type": "translation",
-      "x_meters": 2.19002,
-      "y_meters": 6.5363,
-      "intermediate_handoff_radius_meters": 0.5
-    },
-    {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 3.05773,
-        "y_meters": 7.435,
+        "x_meters": 2.7939,
+        "y_meters": 7.20881,
         "intermediate_handoff_radius_meters": 0.4
       },
       "rotation_target": {
@@ -111,24 +105,24 @@
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 3.86441,
-        "y_meters": 5.50696,
+        "x_meters": 4.11146,
+        "y_meters": 5.56186,
         "intermediate_handoff_radius_meters": 0.5
       },
       "rotation_target": {
-        "rotation_radians": -3.13911,
+        "rotation_radians": 3.11303,
         "profiled_rotation": true
       }
     },
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 2.37816,
-        "y_meters": 4.79669,
+        "x_meters": 3.10956,
+        "y_meters": 6.02849,
         "intermediate_handoff_radius_meters": 0.45
       },
       "rotation_target": {
-        "rotation_radians": 2.80024,
+        "rotation_radians": 2.26387,
         "profiled_rotation": true
       }
     }
@@ -138,6 +132,11 @@
       {
         "value": 3.0,
         "start_ordinal": 1,
+        "end_ordinal": 1
+      },
+      {
+        "value": 4.0,
+        "start_ordinal": 2,
         "end_ordinal": 2
       },
       {
@@ -146,7 +145,7 @@
         "end_ordinal": 3
       },
       {
-        "value": 4.0,
+        "value": 4.4,
         "start_ordinal": 4,
         "end_ordinal": 4
       },
@@ -156,24 +155,19 @@
         "end_ordinal": 5
       },
       {
-        "value": 4.4,
+        "value": 3.5,
         "start_ordinal": 6,
         "end_ordinal": 6
       },
       {
-        "value": 3.5,
+        "value": 2.5,
         "start_ordinal": 7,
         "end_ordinal": 7
       },
       {
-        "value": 2.5,
+        "value": 3.5,
         "start_ordinal": 8,
         "end_ordinal": 8
-      },
-      {
-        "value": 3.5,
-        "start_ordinal": 9,
-        "end_ordinal": 9
       }
     ]
   }

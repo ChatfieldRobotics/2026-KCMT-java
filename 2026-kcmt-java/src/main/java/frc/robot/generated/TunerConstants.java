@@ -13,6 +13,7 @@ import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.numbers.N1;
 import edu.wpi.first.math.numbers.N3;
 import edu.wpi.first.units.measure.*;
+import frc.robot.Constants.CurrentLimitConstants;
 
 // import frc.robot.subsystems.CommandSwerveDrivetrain;
 
@@ -53,29 +54,32 @@ public class TunerConstants {
 
     // The stator current at which the wheels start to slip;
     // This needs to be tuned to your individual robot
-    private static final Current kSlipCurrent = Amps.of(60);
+    private static final Current kSlipCurrent =
+        Amps.of(CurrentLimitConstants.DriveMotor.kStatorAmps);
 
     // Initial configs for the drive and steer motors and the azimuth encoder; these cannot be null.
     // Some configs will be overwritten; check the `with*InitialConfigs()` API documentation.
     private static final TalonFXConfiguration driveInitialConfigs = new TalonFXConfiguration()
         .withCurrentLimits(
             new CurrentLimitsConfigs()
-                .withStatorCurrentLimit(Amps.of(60))
+                .withStatorCurrentLimit(Amps.of(CurrentLimitConstants.DriveMotor.kStatorAmps))
                 .withStatorCurrentLimitEnable(true)
-                .withSupplyCurrentLimit(Amps.of(40))
+                .withSupplyCurrentLimit(Amps.of(CurrentLimitConstants.DriveMotor.kSupplyAmps))
                 .withSupplyCurrentLimitEnable(true)
-                .withSupplyCurrentLowerLimit(Amps.of(40))
-                .withSupplyCurrentLowerTime(Seconds.of(1.0))
+                .withSupplyCurrentLowerLimit(Amps.of(CurrentLimitConstants.DriveMotor.kSupplyAmps))
+                .withSupplyCurrentLowerTime(
+                    Seconds.of(CurrentLimitConstants.kSupplyLowerTimeSeconds))
         );
     private static final TalonFXConfiguration steerInitialConfigs = new TalonFXConfiguration()
         .withCurrentLimits(
             new CurrentLimitsConfigs()
-                .withStatorCurrentLimit(Amps.of(60))
+                .withStatorCurrentLimit(Amps.of(CurrentLimitConstants.TurnMotor.kStatorAmps))
                 .withStatorCurrentLimitEnable(true)
-                .withSupplyCurrentLimit(Amps.of(40))
+                .withSupplyCurrentLimit(Amps.of(CurrentLimitConstants.TurnMotor.kSupplyAmps))
                 .withSupplyCurrentLimitEnable(true)
-                .withSupplyCurrentLowerLimit(Amps.of(40))
-                .withSupplyCurrentLowerTime(Seconds.of(1.0))
+                .withSupplyCurrentLowerLimit(Amps.of(CurrentLimitConstants.TurnMotor.kSupplyAmps))
+                .withSupplyCurrentLowerTime(
+                    Seconds.of(CurrentLimitConstants.kSupplyLowerTimeSeconds))
         );
     private static final CANcoderConfiguration encoderInitialConfigs = new CANcoderConfiguration();
     // Configs for the Pigeon 2; leave this null to skip applying Pigeon 2 configs
