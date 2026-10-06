@@ -89,7 +89,7 @@ public final class Constants {
     public static final double kMaximumAimErrorDegrees = 4.0;
     public static final double[] kHubShotDistancesMeters = {1.8, 2.5, 3.0, 3.5, 4.0};
     // Motor-side RPS defaults. Each point is 5 RPS slower than the previous shot table.
-    public static final double[] kHubShotMotorRps = {-53.0, -58.0, -61.5, -65.0, -70.0}; // changed from {-49.0, -53.0, -58.0, -61.5, -65.0};
+    public static final double[] kHubShotMotorRps = {-51.0, -55.0, -61.0, -63.5, -68.0}; // changedd from {-49.0, -53.0, -58.0, -61.5, -65.0};
     public static final double kAimMinimumFeedforwardErrorDegrees = 0.5;
     public static final double kAimMinimumOmegaRadPerSec = 0.35;
     public static final double kAimKp = 5.0;
