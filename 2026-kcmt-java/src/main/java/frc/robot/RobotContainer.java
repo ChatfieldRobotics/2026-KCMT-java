@@ -37,7 +37,7 @@ import edu.wpi.first.wpilibj.smartdashboard.SmartDashboard;
 import edu.wpi.first.wpilibj2.command.Command;
 import edu.wpi.first.wpilibj2.command.Commands;
 import edu.wpi.first.wpilibj2.command.button.CommandXboxController;
-import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
+//import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 
 /**
  * This class is where the bulk of the robot should be declared. Since Command-based is a
@@ -48,7 +48,7 @@ import edu.wpi.first.wpilibj2.command.sysid.SysIdRoutine;
 public class RobotContainer {
   // Subsystems
   private final Drive drive;
-  @SuppressWarnings("Unused")
+  @SuppressWarnings({"unused"})
   private final VisionSubsystem vision;
   private final ConveyorSubsystem conveyor = new ConveyorSubsystem();
   private final ShooterSubsystem shooter = new ShooterSubsystem(conveyor::isRunning);
@@ -209,6 +209,7 @@ public class RobotContainer {
                 .ignoringDisable(true));
   
   }
+  
 
   /**
    * Use this to pass the autonomous command to the main {@link Robot} class.
