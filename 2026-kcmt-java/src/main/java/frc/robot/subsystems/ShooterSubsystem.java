@@ -15,8 +15,6 @@ import org.littletonrobotics.junction.Logger;
 
 /** Controls the four shooter motors as one velocity-controlled flywheel. */
 public class ShooterSubsystem extends SubsystemBase {
-  private static final double SECONDS_PER_MINUTE = 60.0;
-
   private final TalonFX leader = new TalonFX(CANConstants.kShooterTopLeft);
   private final TalonFX[] motors = {
     leader,
@@ -88,10 +86,7 @@ public class ShooterSubsystem extends SubsystemBase {
     double velocity = getVelocityRps();
     Logger.recordOutput("Shooter/Running", running);
     Logger.recordOutput("Shooter/TargetRPS", commandedRps);
-    Logger.recordOutput("Shooter/CommandedRPM", commandedRps * SECONDS_PER_MINUTE);
     Logger.recordOutput("Shooter/LeaderVelocityRPS", velocity);
-    Logger.recordOutput("Shooter/LeaderVelocityRPM", velocity * SECONDS_PER_MINUTE);
-    Logger.recordOutput("Shooter/DrumVelocityRPS", velocity / ShooterConstants.kMotorToDrumRatio);
     Logger.recordOutput(
         "Shooter/AtTargetSpeed",
         running

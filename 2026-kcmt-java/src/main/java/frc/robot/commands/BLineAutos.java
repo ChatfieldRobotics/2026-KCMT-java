@@ -170,8 +170,8 @@ public final class BLineAutos {
   private static double getHubMotorRps(Drive drive) {
     Translation2d hubCenter =
         DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
-            ? FieldConstants.kRedHubCenter
-            : FieldConstants.kBlueHubCenter;
+            ? FieldConstants.kRedHubCenter.getTranslation()
+            : FieldConstants.kBlueHubCenter.getTranslation();
     double distanceMeters = drive.getPose().getTranslation().getDistance(hubCenter);
     return HubShotMap.getMotorRps(distanceMeters);
   }

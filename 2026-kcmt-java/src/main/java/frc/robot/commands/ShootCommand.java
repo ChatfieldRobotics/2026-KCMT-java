@@ -42,7 +42,7 @@ public class ShootCommand extends Command {
   private final Timer conveyorTimer = new Timer();
   private final Timer readyTimer = new Timer();
   private final PIDController aimController =
-      new PIDController(ShooterConstants.kAimKp, ShooterConstants.kAimKi, ShooterConstants.kAimKd);
+      new PIDController(ShooterConstants.kAimKp, ShooterConstants.kAimKi, 0.0);
   private IntakeSequence intakeSequence;
   private boolean feeding;
   private Rotation2d previousTargetHeading = Rotation2d.kZero;
@@ -168,15 +168,7 @@ public class ShootCommand extends Command {
                     - robotToTarget.getX() * fieldRelativeSpeeds.vyMetersPerSecond)
                 / (targetDistanceMeters * targetDistanceMeters)
             : 0.0;
-    double staticFeedforwardRadPerSec =
-        Math.abs(Units.radiansToDegrees(angleErrorRadians))
-                > ShooterConstants.kAimMinimumFeedforwardErrorDegrees
-            ? Math.copySign(ShooterConstants.kAimMinimumOmegaRadPerSec, angleErrorRadians)
-            : 0.0;
-    double angularVelocity =
-        aimFeedbackRadPerSec
-            + targetTrackingFeedforwardRadPerSec
-            + staticFeedforwardRadPerSec;
+    double angularVelocity = aimFeedbackRadPerSec + targetTrackingFeedforwardRadPerSec;
     angularVelocity =
         MathUtil.clamp(
             angularVelocity,
@@ -222,7 +214,6 @@ public class ShootCommand extends Command {
     Logger.recordOutput("Shooting/AimFeedbackRadPerSec", aimFeedbackRadPerSec);
     Logger.recordOutput(
         "Shooting/TargetTrackingFeedforwardRadPerSec", targetTrackingFeedforwardRadPerSec);
-    Logger.recordOutput("Shooting/StaticFeedforwardRadPerSec", staticFeedforwardRadPerSec);
     Logger.recordOutput("Shooting/CommandedOmegaRadPerSec", angularVelocity);
     Logger.recordOutput("Shooting/AngleReady", feedAngleReady);
     Logger.recordOutput("Shooting/FeedAngleReady", feedAngleReady);
@@ -255,8 +246,8 @@ public class ShootCommand extends Command {
 
   private Translation2d getAllianceHubCenter() {
     return DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
-        ? FieldConstants.kRedHubCenter
-        : FieldConstants.kBlueHubCenter;
+        ? FieldConstants.kRedHubCenter.getTranslation()
+        : FieldConstants.kBlueHubCenter.getTranslation();
   }
 
   private boolean shouldPass(double robotX, Alliance alliance) {
