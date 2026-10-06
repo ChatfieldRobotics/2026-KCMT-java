@@ -62,6 +62,9 @@ public final class Constants {
     public static class DriveMotor {
       public static final double kSupplyAmps = 40.0;
       public static final double kStatorAmps = 60.0;
+      public static final double kAutoSupplyAmps = 70.0;
+      public static final double kAutoSupplyLowerAmps = 40.0;
+      public static final double kAutoStatorAmps = 120.0;
     }
 
     public static class TurnMotor {
@@ -95,7 +98,7 @@ public final class Constants {
     public static final double kAimKp = 5.0;
     public static final double kAimKi = 0.0;
     public static final double kAimKd = 0.15;
-    public static final double kIntakeAgitationDelaySeconds = 0.5;
+    public static final double kIntakeAgitationDelaySeconds = 0.75;
     public static final double kIntakeClearDelaySeconds = 1.5;
     // Shooter physics simulation. A 52-tooth motor pulley drives a 24-tooth drum pulley; expressed
     // in WPILib's motor-rotations-per-mechanism-rotation convention.
@@ -115,6 +118,7 @@ public final class Constants {
     public static final double kFuelMoiFactor = 2.0 / 5.0;
     public static final double kSimRecoveryToleranceDrumRps = 0.1;
     public static final double kAutoShootSeconds = 2.0;
+    public static final double kFirstAutoShootSeconds = 2.25;
     public static final double kMovingFeedTailSeconds = 0.2;
   }
 

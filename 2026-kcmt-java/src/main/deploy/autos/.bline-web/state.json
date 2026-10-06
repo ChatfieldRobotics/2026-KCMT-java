@@ -33,23 +33,12 @@
       "target_id": "target-16a274c1",
       "display_name": "Linked Waypoint 1",
       "kind": "waypoint",
-      "x_meters": 3.10956,
-      "y_meters": 6.02849,
-      "rotation_radians": 2.26387
+      "x_meters": 2.32726,
+      "y_meters": 6.16574,
+      "rotation_radians": 2.32708
     }
   ],
   "paths": {
-    "left-two-cycle-third.json": {
-      "display_name": "left two cycle third",
-      "editor_metadata": {
-        "linked_targets": [
-          {
-            "element_index": 0.0,
-            "target_id": "target-16a274c1"
-          }
-        ]
-      }
-    },
     "left-two-cycle-second.json": {
       "display_name": "left two cycle second",
       "editor_metadata": {
@@ -59,7 +48,7 @@
             "target_id": "target-16a274c1"
           },
           {
-            "element_index": 12.0,
+            "element_index": 11.0,
             "target_id": "target-16a274c1"
           }
         ]
@@ -71,6 +60,17 @@
         "linked_targets": [
           {
             "element_index": 8.0,
+            "target_id": "target-16a274c1"
+          }
+        ]
+      }
+    },
+    "left-two-cycle-third.json": {
+      "display_name": "left two cycle third",
+      "editor_metadata": {
+        "linked_targets": [
+          {
+            "element_index": 0.0,
             "target_id": "target-16a274c1"
           }
         ]

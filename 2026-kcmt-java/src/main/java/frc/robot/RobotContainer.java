@@ -10,6 +10,7 @@ package frc.robot;
 import frc.robot.commands.DriveCommands;
 import frc.robot.commands.BLineAutos;
 import frc.robot.commands.ShootCommand;
+import frc.robot.Constants.CurrentLimitConstants;
 import frc.robot.generated.TunerConstants;
 import frc.robot.subsystems.drive.Drive;
 import frc.robot.subsystems.drive.GyroIO;
@@ -130,6 +131,16 @@ public class RobotContainer {
         "BLine Right Two Cycle",
         BLineAutos.twoCycle(drive, shooter, conveyor, intake, true));
 
+    SmartDashboard.putNumber(
+        "Auto/Drive Supply Current Limit Amps",
+        CurrentLimitConstants.DriveMotor.kAutoSupplyAmps);
+    SmartDashboard.putNumber(
+        "Auto/Drive Supply Lower Limit Amps",
+        CurrentLimitConstants.DriveMotor.kAutoSupplyLowerAmps);
+    SmartDashboard.putNumber(
+        "Auto/Drive Stator Current Limit Amps",
+        CurrentLimitConstants.DriveMotor.kAutoStatorAmps);
+
     // Set up SysId routines
     
     // Configure the button bindings
@@ -206,6 +217,28 @@ public class RobotContainer {
    */
   public Command getAutonomousCommand() {
     return autoChooser.get();
+  }
+
+  /** Prepares higher, dashboard-tunable drive current limits before autonomous begins. */
+  public void prepareForAuto() {
+    drive.setDriveCurrentLimits(
+        SmartDashboard.getNumber(
+            "Auto/Drive Supply Current Limit Amps",
+            CurrentLimitConstants.DriveMotor.kAutoSupplyAmps),
+        SmartDashboard.getNumber(
+            "Auto/Drive Supply Lower Limit Amps",
+            CurrentLimitConstants.DriveMotor.kAutoSupplyLowerAmps),
+        SmartDashboard.getNumber(
+            "Auto/Drive Stator Current Limit Amps",
+            CurrentLimitConstants.DriveMotor.kAutoStatorAmps));
+  }
+
+  /** Restores the normal drivetrain limits outside autonomous. */
+  public void restoreNormalDriveCurrentLimits() {
+    drive.setDriveCurrentLimits(
+        CurrentLimitConstants.DriveMotor.kSupplyAmps,
+        CurrentLimitConstants.DriveMotor.kSupplyAmps,
+        CurrentLimitConstants.DriveMotor.kStatorAmps);
   }
 
 }
