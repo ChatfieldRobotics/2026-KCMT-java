@@ -5,7 +5,7 @@ import frc.robot.Constants.ShooterConstants;
 
 /** Calibrated fixed-angle hub shots, interpolated by distance. */
 public final class HubShotMap {
-  public static final double LAUNCH_ANGLE_DEGREES = 26.0;
+  //public static final double LAUNCH_ANGLE_DEGREES = 26.0;
   private HubShotMap() {}
 
   /** Returns the interpolated constant shooter motor setpoint in rotations per second. */
