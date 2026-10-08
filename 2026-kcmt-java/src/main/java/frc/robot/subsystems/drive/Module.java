@@ -138,4 +138,9 @@ public class Module {
   public double getFFCharacterizationVelocity() {
     return Units.radiansToRotations(inputs.driveVelocityRadPerSec);
   }
+
+  public void setDriveCurrentLimits(
+      double supplyAmps, double supplyLowerAmps, double statorAmps) {
+    io.setDriveCurrentLimits(supplyAmps, supplyLowerAmps, statorAmps);
+  }
 }

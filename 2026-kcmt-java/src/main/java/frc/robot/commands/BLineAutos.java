@@ -23,6 +23,7 @@ public final class BLineAutos {
   private static final String FIRST_PATH = "left-two-cycle-first";
   private static final String SECOND_PATH = "left-two-cycle-second";
   private static final String THIRD_PATH = "left-two-cycle-third";
+  private static final double INTAKE_DEPLOY_DISTANCE_METERS = 0.25;
   private static final double SHOOTER_SPINUP_DISTANCE_METERS = 2.0;
 
   private BLineAutos() {}
@@ -30,9 +31,9 @@ public final class BLineAutos {
   /**
    * Runs two left-authored paths with a three-second shooting phase after each path.
    *
-   * <p>The paths are loaded when autonomous starts, so the chooser can be constructed before the
-   * path files have been authored. Set {@code mirrored} to reflect both paths across the field
-   * centerline for the right-side routine.
+   * <p>The paths are loaded while the robot container is constructed so file loading does not delay
+   * the drivetrain when autonomous starts. Set {@code mirrored} to reflect both paths across the
+   * field centerline for the right-side routine.
    */
   public static Command twoCycle(
       Drive drive,
@@ -40,17 +41,7 @@ public final class BLineAutos {
       ConveyorSubsystem conveyor,
       IntakePivotSubsystem intake,
       boolean mirrored) {
-    // Do not give this startup action an intake requirement. A composed parent retains all of its
-    // requirements for its entire lifetime, which would conflict with the proxied ShootCommands
-    // when they acquire the intake and cancel the remaining autonomous sequence.
-    return Commands.runOnce(
-            () -> {
-              intake.extendIntake();
-              intake.runRollers();
-            })
-        .andThen(
-            Commands.deferredProxy(
-                () -> buildTwoCycle(drive, shooter, conveyor, intake, mirrored)))
+    return buildTwoCycle(drive, shooter, conveyor, intake, mirrored)
         .finallyDo(interrupted -> intake.stopRollers());
   }
 
@@ -84,14 +75,16 @@ public final class BLineAutos {
 
     return BLineCommands.sequence(
         phase("FIRST_PATH"),
-        withShooterSpinup(firstCommand, drive, shooter),
+        Commands.deadline(
+            withShooterSpinup(firstCommand, drive, shooter),
+            deployIntakeAfterTravel(drive, intake)),
         phase("FIRST_SHOT"),
         new ShootCommand(
             drive,
             shooter,
             conveyor,
             intake,
-            ShooterConstants.kAutoShootSeconds),
+            ShooterConstants.kFirstAutoShootSeconds),
         phase("SECOND_PATH"),
         Commands.parallel(
             withShooterSpinup(secondCommand, drive, shooter),
@@ -110,6 +103,24 @@ public final class BLineAutos {
             continueFeeding(
                 shooter, conveyor, intake, ShooterConstants.kMovingFeedTailSeconds)),
         phase("COMPLETE"));
+  }
+
+  /** Deploys the intake after autonomous motion is underway without delaying the path command. */
+  private static Command deployIntakeAfterTravel(Drive drive, IntakePivotSubsystem intake) {
+    Translation2d[] startingTranslation = new Translation2d[1];
+    return Commands.runOnce(() -> startingTranslation[0] = drive.getPose().getTranslation())
+        .andThen(
+            Commands.waitUntil(
+                () ->
+                    drive.getPose().getTranslation().getDistance(startingTranslation[0])
+                        >= INTAKE_DEPLOY_DISTANCE_METERS))
+        // Intentionally omit the intake requirement so it is not retained by the full auto group.
+        .andThen(
+            Commands.runOnce(
+                () -> {
+                  intake.extendIntake();
+                  intake.runRollers();
+                }));
   }
 
   private static Command phase(String name) {
@@ -159,8 +170,8 @@ public final class BLineAutos {
   private static double getHubMotorRps(Drive drive) {
     Translation2d hubCenter =
         DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
-            ? FieldConstants.kRedHubCenter
-            : FieldConstants.kBlueHubCenter;
+            ? FieldConstants.kRedHubCenter.getTranslation()
+            : FieldConstants.kBlueHubCenter.getTranslation();
     double distanceMeters = drive.getPose().getTranslation().getDistance(hubCenter);
     return HubShotMap.getMotorRps(distanceMeters);
   }

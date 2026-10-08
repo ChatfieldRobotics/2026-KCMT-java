@@ -6,6 +6,8 @@ package frc.robot;
 
 import edu.wpi.first.apriltag.AprilTagFieldLayout;
 import edu.wpi.first.apriltag.AprilTagFields;
+import edu.wpi.first.math.geometry.Pose2d;
+import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Rotation3d;
 import edu.wpi.first.math.geometry.Transform3d;
 import edu.wpi.first.math.geometry.Translation2d;
@@ -62,6 +64,9 @@ public final class Constants {
     public static class DriveMotor {
       public static final double kSupplyAmps = 40.0;
       public static final double kStatorAmps = 60.0;
+      public static final double kAutoSupplyAmps = 70.0;
+      public static final double kAutoSupplyLowerAmps = 40.0;
+      public static final double kAutoStatorAmps = 120.0;
     }
 
     public static class TurnMotor {
@@ -90,31 +95,12 @@ public final class Constants {
     public static final double[] kHubShotDistancesMeters = {1.8, 2.5, 3.0, 3.5, 4.0};
     // Motor-side RPS defaults. Each point is 5 RPS slower than the previous shot table.
     public static final double[] kHubShotMotorRps = {-51.0, -55.0, -61.0, -64.5, -68.0}; // changedd from {-49.0, -53.0, -58.0, -61.5, -65.0};
-    public static final double kAimMinimumFeedforwardErrorDegrees = 0.5;
-    public static final double kAimMinimumOmegaRadPerSec = 0.35;
-    public static final double kAimKp = 5.0;
+    public static final double kAimKp = 7.0;
     public static final double kAimKi = 0.0;
-    public static final double kAimKd = 0.15;
-    public static final double kIntakeAgitationDelaySeconds = 0.5;
+    public static final double kIntakeAgitationDelaySeconds = 0.75;
     public static final double kIntakeClearDelaySeconds = 1.5;
-    // Shooter physics simulation. A 52-tooth motor pulley drives a 24-tooth drum pulley; expressed
-    // in WPILib's motor-rotations-per-mechanism-rotation convention.
-    public static final int kSimMotorCount = 4;
-    public static final double kMotorToDrumRatio = 41.0 / 24.0;
-    public static final double kDrumRadiusMeters = Units.inchesToMeters(2.5);
-    public static final double kDrumMoiKgMetersSquared =
-        40.0 * 0.45359237 * Units.inchesToMeters(1.0) * Units.inchesToMeters(1.0);
-    public static final double kFuelDiameterMeters = Units.inchesToMeters(5.91);
-    public static final double kFuelMassKg = Units.lbsToKilograms(0.5);
-    public static final double kFuelPerSecond = 30.0;
-    // Fraction of drum energy loss that becomes fuel kinetic energy. Keep at 1.0 for the ideal
-    // model; reduce as losses from compression, heat, sound, and slip are characterized.
-    public static final double kSimShootingEfficiency = 1.0;
-    // Uniform-sphere approximation. Under complete backspin, the fuel surface opposite the drum is
-    // stationary, so center speed is half drum surface speed and omega = v / fuel radius.
-    public static final double kFuelMoiFactor = 2.0 / 5.0;
-    public static final double kSimRecoveryToleranceDrumRps = 0.1;
     public static final double kAutoShootSeconds = 2.0;
+    public static final double kFirstAutoShootSeconds = 2.25;
     public static final double kMovingFeedTailSeconds = 0.2;
   }
 
@@ -203,14 +189,14 @@ public final class Constants {
   public static class FieldConstants {
     public static final double kFieldLengthMeters = Units.inchesToMeters(651.2);
     public static final double kFieldWidthMeters = Units.inchesToMeters(317.7);
-    public static final double kHubDistanceFromAllianceWallMeters = Units.inchesToMeters(158.6);
 
-    public static final Translation2d kBlueHubCenter =
-        new Translation2d(kHubDistanceFromAllianceWallMeters, kFieldWidthMeters / 2.0);
-    public static final Translation2d kRedHubCenter =
-        new Translation2d(
-            VisionConstants.APRIL_TAG_LAYOUT.getTagPose(5).orElseThrow().getX(),
-            VisionConstants.APRIL_TAG_LAYOUT.getTagPose(10).orElseThrow().getY());
+    // Explicit welded-field hub centers, matching the independently defined 2026 positions used
+    // by teams 2910 and 1678. Keep these as poses so either center can be tuned directly without
+    // deriving the shooting target from AprilTags or other field dimensions.
+    public static final Pose2d kBlueHubCenter =
+        new Pose2d(4.626, 4.035, Rotation2d.kZero);
+    public static final Pose2d kRedHubCenter =
+        new Pose2d(11.915, 4.035, Rotation2d.kPi);
   }
 
   public static class PassConstants {

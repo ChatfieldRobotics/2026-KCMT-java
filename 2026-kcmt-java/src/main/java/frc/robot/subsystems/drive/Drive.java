@@ -88,6 +88,13 @@ public class Drive extends SubsystemBase {
 
   }
 
+  public void setDriveCurrentLimits(
+      double supplyAmps, double supplyLowerAmps, double statorAmps) {
+    for (var module : modules) {
+      module.setDriveCurrentLimits(supplyAmps, supplyLowerAmps, statorAmps);
+    }
+  }
+
   @Override
   public void periodic() {
     odometryLock.lock(); // Prevents odometry updates while reading data

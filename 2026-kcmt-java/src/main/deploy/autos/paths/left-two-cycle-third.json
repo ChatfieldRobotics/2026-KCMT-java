@@ -3,20 +3,20 @@
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 3.10956,
-        "y_meters": 6.02849,
-        "intermediate_handoff_radius_meters": 0.45
+        "x_meters": 2.94487,
+        "y_meters": 5.72655,
+        "intermediate_handoff_radius_meters": 0.75
       },
       "rotation_target": {
-        "rotation_radians": 2.26387,
+        "rotation_radians": 2.31848,
         "profiled_rotation": true
       }
     },
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 3.78207,
-        "y_meters": 5.50696,
+        "x_meters": 3.69972,
+        "y_meters": 5.57558,
         "intermediate_handoff_radius_meters": 0.75
       },
       "rotation_target": {
@@ -27,8 +27,8 @@
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 6.12897,
-        "y_meters": 5.74028,
+        "x_meters": 5.99172,
+        "y_meters": 5.50696,
         "intermediate_handoff_radius_meters": 0.7
       },
       "rotation_target": {
@@ -37,44 +37,14 @@
       }
     },
     {
-      "type": "rotation",
-      "rotation_radians": -1.69988,
-      "t_ratio": 0.54622,
-      "profiled_rotation": true
-    },
-    {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 6.0329,
-        "y_meters": 3.03654,
-        "intermediate_handoff_radius_meters": 0.7
-      },
-      "rotation_target": {
-        "rotation_radians": -1.5708,
-        "profiled_rotation": true
-      }
-    },
-    {
-      "type": "waypoint",
-      "translation_target": {
-        "x_meters": 8.11903,
-        "y_meters": 2.98164,
-        "intermediate_handoff_radius_meters": 1.0
-      },
-      "rotation_target": {
-        "rotation_radians": 1.5563,
-        "profiled_rotation": true
-      }
-    },
-    {
-      "type": "waypoint",
-      "translation_target": {
-        "x_meters": 8.22883,
-        "y_meters": 6.86569,
+        "x_meters": 6.82892,
+        "y_meters": 3.87374,
         "intermediate_handoff_radius_meters": 0.6
       },
       "rotation_target": {
-        "rotation_radians": 1.5563,
+        "rotation_radians": -1.03962,
         "profiled_rotation": true
       }
     }
@@ -82,14 +52,14 @@
   "constraints": {
     "max_velocity_meters_per_sec": [
       {
-        "value": 3.7,
+        "value": 3.5,
         "start_ordinal": 0,
         "end_ordinal": 2
       },
       {
-        "value": 4.4,
+        "value": 3.5,
         "start_ordinal": 3,
-        "end_ordinal": 5
+        "end_ordinal": 3
       }
     ]
   }

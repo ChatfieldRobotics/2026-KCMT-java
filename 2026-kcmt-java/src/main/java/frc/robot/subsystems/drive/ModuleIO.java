@@ -46,4 +46,8 @@ public interface ModuleIO {
 
   /** Run the turn motor to the specified rotation. */
   public default void setTurnPosition(Rotation2d rotation) {}
+
+  /** Updates the drive motor current limits. */
+  public default void setDriveCurrentLimits(
+      double supplyAmps, double supplyLowerAmps, double statorAmps) {}
 }
