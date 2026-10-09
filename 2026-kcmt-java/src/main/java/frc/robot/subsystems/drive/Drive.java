@@ -7,19 +7,21 @@
 
 package frc.robot.subsystems.drive;
 
-import static edu.wpi.first.units.Units.*;
+import static edu.wpi.first.units.Units.MetersPerSecond;
 
-import frc.robot.Constants;
-import frc.robot.Constants.Mode;
-import frc.robot.generated.TunerConstants;
 import java.util.concurrent.locks.Lock;
 import java.util.concurrent.locks.ReentrantLock;
+
 import org.littletonrobotics.junction.Logger;
+
 import edu.wpi.first.hal.FRCNetComm.tInstances;
 import edu.wpi.first.hal.FRCNetComm.tResourceType;
 import edu.wpi.first.hal.HAL;
 import edu.wpi.first.math.Matrix;
 import edu.wpi.first.math.estimator.SwerveDrivePoseEstimator;
+//temp
+import frc.robot.Constants.FieldConstants;
+
 import edu.wpi.first.math.geometry.Pose2d;
 import edu.wpi.first.math.geometry.Rotation2d;
 import edu.wpi.first.math.geometry.Translation2d;
@@ -35,8 +37,20 @@ import edu.wpi.first.wpilibj.Alert.AlertType;
 import edu.wpi.first.wpilibj.DriverStation;
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj2.command.SubsystemBase;
+import frc.robot.Constants;
+import frc.robot.Constants.Mode;
+import frc.robot.generated.TunerConstants;
+
+
 
 public class Drive extends SubsystemBase {
+
+  //jank
+  private Translation2d getAllianceHubCenter() {
+    return DriverStation.getAlliance().orElse(Alliance.Blue) == Alliance.Red
+        ? FieldConstants.kRedHubCenter.getTranslation()
+        : FieldConstants.kBlueHubCenter.getTranslation();
+  }
   // TunerConstants doesn't include these constants, so they are declared locally
   static final double ODOMETRY_FREQUENCY = TunerConstants.kCANBus.isNetworkFD() ? 250.0 : 100.0;
   public static final double DRIVE_BASE_RADIUS =
@@ -299,6 +313,9 @@ public class Drive extends SubsystemBase {
     Pose2d poseAfterFusion = poseEstimator.getEstimatedPosition();
     var fusionDelta = poseAfterFusion.minus(poseBeforeFusion);
 
+
+    double DistanceHub = getAllianceHubCenter().minus(getPose().getTranslation()).getNorm();
+
     // These logs confirm that accepted camera observations reached and updated the drivetrain's
     // pose estimator, rather than only being displayed by the vision subsystem.
     visionMeasurementCount++;
@@ -324,6 +341,7 @@ public class Drive extends SubsystemBase {
     Logger.recordOutput("Odometry/Vision/FusionDelta/YMeters", fusionDelta.getY());
     Logger.recordOutput(
         "Odometry/Vision/FusionDelta/HeadingDegrees", fusionDelta.getRotation().getDegrees());
+    Logger.recordOutput("Odometry/Vision/HubDistance", DistanceHub);
   }
 
   /** Returns the maximum linear speed in meters per sec. */
