@@ -100,7 +100,7 @@ public final class Constants {
     public static final double kIntakeAgitationDelaySeconds = 0.75;
     public static final double kIntakeClearDelaySeconds = 1.5;
     public static final double kAutoShootSeconds = 2.0;
-    public static final double kFirstAutoShootSeconds = 2.25;
+    public static final double kFirstAutoShootSeconds = 2.75;
     public static final double kMovingFeedTailSeconds = 0.2;
   }
 
