@@ -94,7 +94,7 @@ public final class Constants {
     public static final double kMaximumAimErrorDegrees = 4.0;
     public static final double[] kHubShotDistancesMeters = {1.8, 2.5, 3.0, 3.5, 4.0};
     // Motor-side RPS defaults. Each point is 5 RPS slower than the previous shot table.
-    public static final double[] kHubShotMotorRps = {-53.5, -57.5, -63.5, -67.5, -71.0}; // changed from {-49.0, -53.0, -58.0, -61.5, -65.0};
+    public static final double[] kHubShotMotorRps = {-51.5, -55.5, -62.5, -66.5, -70.0}; // changed from {-49.0, -53.0, -58.0, -61.5, -65.0};
     public static final double kAimKp = 7.0;
     public static final double kAimKi = 0.0;
     public static final double kIntakeAgitationDelaySeconds = 0.75;
@@ -207,7 +207,7 @@ public final class Constants {
     public static final int kRedTrenchTagFar = 7;
     // Tune these two distances; shooter speed follows the line between their RPS values.
     public static final double kMinDistanceMeters = 2.0;
-    public static final double kMaxDistanceMeters = 8.0;
+    public static final double kMaxDistanceMeters = 6;
     public static final double kMinShooterRps = 50.0;
     public static final double kMaxShooterRps = 80.0;
   }
