@@ -202,7 +202,7 @@ public class RobotContainer {
     controller.leftBumper().onTrue(intake.toggleIntake());
 
     // Toggle the intake rollers independently of the pivot position.
-    controller.leftTrigger().onTrue(intake.toggleRollers());
+    //controller.leftTrigger().onTrue(intake.toggleRollers()); //per liam
 
     
 
