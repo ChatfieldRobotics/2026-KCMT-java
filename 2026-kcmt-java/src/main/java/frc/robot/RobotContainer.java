@@ -29,7 +29,7 @@ import frc.robot.subsystems.IntakePivotSim;
 import org.littletonrobotics.junction.networktables.LoggedDashboardChooser;
 import org.littletonrobotics.junction.Logger;
 import edu.wpi.first.math.geometry.Rotation2d;
-import edu.wpi.first.wpilibj.DriverStation;
+import edu.wpi.first.wpilibj.DriverStation; //this is in fact needed
 import edu.wpi.first.wpilibj.DriverStation.Alliance;
 import edu.wpi.first.wpilibj.GenericHID;
 import edu.wpi.first.wpilibj.XboxController;
@@ -130,6 +130,10 @@ public class RobotContainer {
     autoChooser.addOption(
         "BLine Right Two Cycle",
         BLineAutos.twoCycle(drive, shooter, conveyor, intake, true));
+    
+    autoChooser.addOption(
+        "BLine Left Two Cycle Copy",
+        BLineAutos.twoCycle(drive, shooter, conveyor, intake, false));
 
     SmartDashboard.putNumber(
         "Auto/Drive Supply Current Limit Amps",
@@ -188,13 +192,19 @@ public class RobotContainer {
     controller.x().onTrue(Commands.runOnce(drive::stopWithX, drive));
 
     // Aim the robot, spin up the shooter, and feed only when both are ready.
+    
     controller.rightTrigger().whileTrue(new ShootCommand(drive, shooter, conveyor, intake));
+    
+    //controller.y().whileTrue(new ShootCommand(drive, shooter, conveyor, intake));
+    //Will unjam shooter
 
     // Deploy or retract the intake.
     controller.leftBumper().onTrue(intake.toggleIntake());
 
     // Toggle the intake rollers independently of the pivot position.
     controller.leftTrigger().onTrue(intake.toggleRollers());
+
+    
 
     // Reset gyro to 0° when B button is pressed
     controller

@@ -1,0 +1,51 @@
+{
+  "schema_version": 1,
+  "project_id": "workspace-bb9000f0-a6c0-4e21-ad70-2c993f3fb4cf",
+  "display_name": "autos",
+  "editor_config": {
+    "gui": {
+      "robot": {
+        "length_meters": 0.8,
+        "width_meters": 0.8,
+        "drive_type": "swerve"
+      },
+      "protrusions": {
+        "enabled": false,
+        "distance_meters": 0,
+        "side": "none",
+        "default_state": "",
+        "show_on_event_keys": [],
+        "hide_on_event_keys": []
+      }
+    },
+    "kinematic_constraints": {
+      "default_auto_velocity_velocity_safety_factor": 1,
+      "default_auto_velocity_acceleration_safety_factor": 1,
+      "default_auto_velocity_merge_tolerance_meters_per_sec": 0.3
+    }
+  },
+  "paths": [
+    {
+      "path_id": "path-b95e83c4-72bc-456c-930d-5b393f198388",
+      "display_name": "config",
+      "file_name": "config.json"
+    },
+    {
+      "path_id": "path-e0761643-418e-4899-824e-ddfe1dd63762",
+      "display_name": "left-two-cycle-first",
+      "file_name": "left-two-cycle-first.json"
+    },
+    {
+      "path_id": "path-55c5ac90-4a15-4b01-8c89-517cb298b8e4",
+      "display_name": "left-two-cycle-second",
+      "file_name": "left-two-cycle-second.json"
+    },
+    {
+      "path_id": "path-af93a2c3-68ad-4224-aa29-92a0fe39cf1a",
+      "display_name": "left-two-cycle-third",
+      "file_name": "left-two-cycle-third.json"
+    }
+  ],
+  "path_groups": [],
+  "linked_targets": []
+}

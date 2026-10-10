@@ -45,6 +45,10 @@ public class ShooterSubsystem extends SubsystemBase {
     commandVelocity();
   }
 
+  public void reverse() {
+    //tba
+  }
+
   /** Restarts the shooter at its most recently commanded LUT-derived setpoint. */
   public void resumeShooter() {
     if (commandedRps != 0.0) {

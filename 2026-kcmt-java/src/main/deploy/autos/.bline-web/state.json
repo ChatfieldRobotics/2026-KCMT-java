@@ -7,10 +7,10 @@
         "width_meters": 0.8
       },
       "protrusions": {
-        "enabled": true,
-        "distance_meters": 0.3,
-        "side": "front",
-        "default_state": "shown",
+        "enabled": false,
+        "distance_meters": 0.0,
+        "side": "none",
+        "default_state": "",
         "show_on_event_keys": [],
         "hide_on_event_keys": []
       },
@@ -20,65 +20,39 @@
       }
     },
     "kinematic_constraints": {
-      "default_auto_velocity_velocity_safety_factor": 1.0,
-      "default_auto_velocity_acceleration_safety_factor": 1.0,
+      "default_auto_velocity_velocity_safety_factor": 0.9,
+      "default_auto_velocity_acceleration_safety_factor": 0.8,
       "default_auto_velocity_merge_tolerance_meters_per_sec": 0.3
     }
   },
-  "active_path_file_name": "left-two-cycle-first.json",
+  "active_path_file_name": "left-two-cycle-second_copy.json",
   "active_path_group_id": null,
   "path_groups": [],
-  "linked_targets": [
-    {
-      "target_id": "target-16a274c1",
-      "display_name": "Linked Waypoint 1",
-      "kind": "waypoint",
-      "x_meters": 2.94487,
-      "y_meters": 5.72655,
-      "rotation_radians": 2.31848
-    }
-  ],
+  "linked_targets": [],
   "paths": {
+    "left-two-cycle-first_copy.json": {
+      "display_name": "left two cycle first copy",
+      "editor_metadata": null
+    },
     "left-two-cycle-first.json": {
       "display_name": "left two cycle first",
-      "editor_metadata": {
-        "linked_targets": [
-          {
-            "element_index": 8.0,
-            "target_id": "target-16a274c1"
-          }
-        ]
-      }
+      "editor_metadata": null
     },
-    "config.json": {
-      "display_name": "config",
+    "left-two-cycle-second_copy.json": {
+      "display_name": "left two cycle second copy",
       "editor_metadata": null
     },
     "left-two-cycle-second.json": {
       "display_name": "left two cycle second",
-      "editor_metadata": {
-        "linked_targets": [
-          {
-            "element_index": 0.0,
-            "target_id": "target-16a274c1"
-          },
-          {
-            "element_index": 10.0,
-            "target_id": "target-16a274c1"
-          }
-        ]
-      }
+      "editor_metadata": null
     },
     "left-two-cycle-third.json": {
       "display_name": "left two cycle third",
-      "editor_metadata": {
-        "linked_targets": [
-          {
-            "element_index": 0.0,
-            "target_id": "target-16a274c1"
-          }
-        ]
-      }
+      "editor_metadata": null
+    },
+    "config.json": {
+      "display_name": "config",
+      "editor_metadata": null
     }
   },
   "field_assets": {}
