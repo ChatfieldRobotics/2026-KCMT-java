@@ -45,20 +45,14 @@
     {
       "type": "rotation",
       "rotation_radians": -1.61705,
-      "t_ratio": 0.45509,
+      "t_ratio": 0.27746,
       "profiled_rotation": true
-    },
-    {
-      "type": "translation",
-      "x_meters": 5.84075,
-      "y_meters": 5.56186,
-      "intermediate_handoff_radius_meters": 0.3
     },
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 5.96427,
-        "y_meters": 3.66787,
+        "x_meters": 6.0329,
+        "y_meters": 2.515,
         "intermediate_handoff_radius_meters": 0.6
       },
       "rotation_target": {
@@ -69,8 +63,8 @@
     {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 7.87199,
-        "y_meters": 3.53062,
+        "x_meters": 7.28183,
+        "y_meters": 2.39148,
         "intermediate_handoff_radius_meters": 0.6
       },
       "rotation_target": {
@@ -79,14 +73,32 @@
       }
     },
     {
+      "type": "rotation",
+      "rotation_radians": 1.61425,
+      "t_ratio": 0.58564,
+      "profiled_rotation": true
+    },
+    {
       "type": "waypoint",
       "translation_target": {
-        "x_meters": 7.40535,
-        "y_meters": 5.45206,
+        "x_meters": 7.28183,
+        "y_meters": 5.60303,
         "intermediate_handoff_radius_meters": 0.75
       },
       "rotation_target": {
-        "rotation_radians": 2.77346,
+        "rotation_radians": 2.7109,
+        "profiled_rotation": true
+      }
+    },
+    {
+      "type": "waypoint",
+      "translation_target": {
+        "x_meters": 5.59371,
+        "y_meters": 5.53441,
+        "intermediate_handoff_radius_meters": 0.5
+      },
+      "rotation_target": {
+        "rotation_radians": 3.11303,
         "profiled_rotation": true
       }
     },
@@ -125,16 +137,16 @@
       {
         "value": 3.5,
         "start_ordinal": 3,
+        "end_ordinal": 3
+      },
+      {
+        "value": 3.5,
+        "start_ordinal": 4,
         "end_ordinal": 4
       },
       {
         "value": 3.5,
         "start_ordinal": 5,
-        "end_ordinal": 5
-      },
-      {
-        "value": 3.5,
-        "start_ordinal": 6,
         "end_ordinal": 6
       },
       {
